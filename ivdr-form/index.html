@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="每趟结束填油费记录，自动算总计，导出照片" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="油费表填写" />
+<meta property="og:url" content="https://yuan75215215-bit.github.io/trip-report/ivdr-form/" />
+<meta property="og:description" content="每趟结束填油费记录，自动算总计，导出照片" />
+<link rel="icon" href="data:," />
+<title>油费表填写</title>
+<style>
+  :root{
+    --bg:#eef2f8; --card:#ffffff; --ink:#14213a; --sub:#5b6b85;
+    --line:#d3dcee; --navy:#2f5496; --navy-ink:#ffffff;
+    --label:#d9e1f2; --hdr:#bdd7ee; --accent:#1d6fd1;
+    --danger:#c0392b; --ok:#177245; --input-bg:#fbfcfe;
+    --total-bg:#eaf1fc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1420; --card:#16202f; --ink:#e8eef7; --sub:#9db0c9;
+      --line:#2a3a52; --navy:#2f5496; --label:#22344f; --hdr:#2a4468;
+      --accent:#5ea8f5; --danger:#ff8a7a; --ok:#5fd39a; --input-bg:#101a29;
+      --total-bg:#1b2c47;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:17px;line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:14px 14px 110px}
+  .banner{
+    background:var(--navy);color:var(--navy-ink);border-radius:14px;
+    padding:16px 18px 14px;margin-bottom:14px;
+  }
+  .banner h1{margin:0;font-size:21px;letter-spacing:.02em}
+  .banner p{margin:4px 0 0;font-size:14px;opacity:.88}
+  section.card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px;margin-bottom:14px;
+  }
+  section.card>h2{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px}
+  section.card>h2 .no{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;
+    font-size:15px;font-weight:700;flex:none;
+  }
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .grid .full{grid-column:1/-1}
+  label.f{display:block;min-width:0}
+  label.f>span{display:block;font-size:14px;color:var(--sub);margin-bottom:5px;font-weight:600}
+  label.f>span em{font-style:normal;font-weight:400;opacity:.8}
+  input{
+    width:100%;min-width:0;min-height:50px;padding:10px 12px;font-size:17px;color:var(--ink);
+    background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;
+    font-family:inherit;appearance:none;
+  }
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  input.bad{border-color:var(--danger)}
+  input[readonly]{background:var(--total-bg);font-weight:700}
+  .hint{font-size:13px;color:var(--sub);margin-top:8px}
+  .row-card{
+    border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;
+    background:var(--input-bg);
+  }
+  .row-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .row-head b{font-size:16px}
+  .row-head .sum{font-size:15px;color:var(--sub)}
+  .row-head .sum b{color:var(--ink);font-size:18px}
+  .del-btn{
+    min-height:40px;padding:6px 14px;border-radius:9px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--danger);font-size:15px;font-weight:600;cursor:pointer;
+    font-family:inherit;
+  }
+  label.f>span.auto-note{font-size:13px;color:var(--sub);margin-top:5px;display:none;font-weight:400}
+  .auto-note button{
+    border:none;background:none;color:var(--accent);font-size:13px;padding:4px 2px;
+    cursor:pointer;font-family:inherit;font-weight:600;min-height:32px;
+  }
+  .add-btn{
+    width:100%;min-height:56px;border-radius:12px;border:2px dashed var(--accent);
+    background:transparent;color:var(--accent);font-size:18px;font-weight:700;cursor:pointer;
+    font-family:inherit;
+  }
+  .add-btn:disabled{opacity:.45;cursor:not-allowed}
+  .section-hint{font-size:14px;color:var(--sub);margin:0 0 12px}
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .totals .t{background:var(--total-bg);border-radius:10px;padding:10px 12px}
+  .totals .t span{display:block;font-size:13px;color:var(--sub);font-weight:600}
+  .totals .t b{font-size:20px;font-variant-numeric:tabular-nums}
+  .totals .t.grand{grid-column:1/-1;background:var(--navy);color:#fff}
+  .totals .t.grand span{color:#cfe0f7}
+  .totals .t.grand b{font-size:26px}
+  .export-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .exp-btn{
+    width:100%;min-width:0;min-height:64px;border-radius:12px;
+    font-size:19px;font-weight:700;cursor:pointer;font-family:inherit;padding:10px 4px;
+    white-space:nowrap;
+  }
+  .exp-btn.share{border:none;background:var(--navy);color:#fff}
+  .exp-btn.save{border:2px solid var(--accent);background:var(--card);color:var(--accent)}
+  .exp-btn:active{filter:brightness(1.2)}
+  .clear-btn{
+    width:100%;min-height:52px;margin-top:12px;border-radius:12px;cursor:pointer;
+    border:1.5px solid var(--line);background:transparent;color:var(--danger);
+    font-size:16px;font-weight:600;font-family:inherit;
+  }
+  #preview{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .export-image-wrap{display:none;margin-top:14px}
+  .export-image-wrap.show{display:block}
+  .export-image-title{font-size:15px;font-weight:700;margin-bottom:8px}
+  #exportImage{
+    width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;
+    background:#fff;-webkit-touch-callout:default;
+  }
+  .sticky-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:color-mix(in srgb,var(--card) 94%,transparent);
+    backdrop-filter:blur(8px);border-top:1px solid var(--line);
+    padding:8px 14px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .sticky-inner{
+    max-width:760px;margin:0 auto;display:grid;
+    grid-template-columns:1fr 1fr 1fr;gap:10px;
+  }
+  .sticky-inner button{
+    min-height:52px;min-width:0;padding:8px 4px;border-radius:11px;
+    font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;
+    white-space:nowrap;
+  }
+  .sticky-inner button.sticky-new{
+    background:var(--card);color:var(--accent);border:2px solid var(--accent);
+  }
+  .sticky-inner button.sticky-new:active{background:var(--accent);color:#fff}
+  .sticky-inner button.sticky-export{
+    background:var(--navy);color:#fff;border:2px solid var(--navy);
+  }
+  .sticky-inner button.sticky-export:active{filter:brightness(1.2)}
+  .sticky-inner button.sticky-clear{
+    background:var(--card);color:var(--danger);border:2px solid var(--danger);
+  }
+  .sticky-inner button.sticky-clear:active{background:var(--danger);color:#fff}
+  .pager{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin-bottom:14px;
+  }
+  .pager-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+  .pager-top button{
+    min-height:48px;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit;
+    border:1.5px solid var(--accent);background:transparent;color:var(--accent);
+    font-size:16px;font-weight:700;white-space:nowrap;
+  }
+  .pager-top button:disabled{opacity:.35;cursor:not-allowed}
+  .pager-info{text-align:center;min-width:0}
+  .pager-info b{display:block;font-size:18px}
+  .pager-info span{display:block;font-size:13px;color:var(--sub)}
+  .page-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .page-chip{
+    min-height:44px;padding:8px 14px;border-radius:999px;cursor:pointer;font-family:inherit;
+    border:1.5px solid var(--line);background:var(--input-bg);color:var(--ink);
+    font-size:15px;font-weight:600;
+  }
+  .page-chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .delete-page{
+    display:block;margin:8px 0 0 auto;min-height:40px;padding:6px 4px;cursor:pointer;
+    border:none;background:none;color:var(--danger);font-size:15px;font-weight:600;
+    font-family:inherit;
+  }
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(10,18,32,.55);z-index:50;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-mask.show{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:400px;width:100%}
+  .modal h3{margin:0 0 8px;font-size:19px}
+  .modal p{margin:0 0 18px;color:var(--sub);font-size:15px}
+  .modal .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal button{min-height:52px;border-radius:11px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+  .modal .cancel{border:1.5px solid var(--line);background:transparent;color:var(--ink)}
+  .modal .confirm{border:none;background:var(--danger);color:#fff}
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);
+    background:#14213a;color:#fff;padding:11px 20px;border-radius:999px;font-size:15px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  @media (max-width:420px){
+    .sticky-inner{gap:8px}
+    .sticky-inner button{padding:8px 2px;font-size:15px}
+    .pager-top{gap:8px}
+    .pager-top button{padding:8px 10px;font-size:15px}
+    .pager-info b{font-size:17px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <h1>INDIVIDUAL VEHICLE DISTANCE RECORDS</h1>
+    <p>个人行车记录表（IVDR）· 每趟结束填一次，自动算总计</p>
+  </div>
+
+  <div class="pager">
+    <div class="pager-top">
+      <button id="prevPage" type="button">‹ 上一页</button>
+      <div class="pager-info">
+        <b id="pageInfo">第 1 页 / 共 1 页</b>
+        <span id="pageSub"></span>
+      </div>
+      <button id="nextPage" type="button">下一页 ›</button>
+    </div>
+    <div class="page-chips" id="pageChips"></div>
+    <button class="delete-page" id="deletePage" type="button">删除这一页</button>
+  </div>
+
+  <section class="card">
+    <h2><span class="no">1</span>表头信息</h2>
+    <div class="grid">
+      <label class="f"><span>驾驶员姓名 1</span>
+        <input id="driver1" type="text" autocomplete="off" placeholder="填驾驶员姓名"></label>
+      <label class="f"><span>驾驶员姓名 2 <em>（可空）</em></span>
+        <input id="driver2" type="text" autocomplete="off" placeholder="填第二位驾驶员姓名"></label>
+      <label class="f"><span>出发日期</span>
+        <input id="departure" type="date"></label>
+      <label class="f"><span>回程日期 <em>（可空）</em></span>
+        <input id="returnDate" type="date"></label>
+      <label class="f"><span>出发地点（州）</span>
+        <input id="origin" type="text" autocomplete="off" autocapitalize="characters" maxlength="2" placeholder="如 CA"></label>
+      <label class="f"><span>终点（州）</span>
+        <input id="destination" type="text" autocomplete="off" autocapitalize="characters" maxlength="2" placeholder="如 GA"></label>
+      <label class="f"><span>车头号</span>
+        <input id="truck" type="text" autocomplete="off" placeholder="车头号码"></label>
+      <label class="f"><span>柜子号</span>
+        <input id="trailer" type="text" autocomplete="off" placeholder="柜子 / 挂车号码"></label>
+      <label class="f"><span>起始里程</span>
+        <input id="odoBegin" type="text" inputmode="numeric" autocomplete="off" placeholder="出发时里程表读数"></label>
+      <label class="f"><span>结束里程</span>
+        <input id="odoEnd" type="text" inputmode="numeric" autocomplete="off" placeholder="结束时里程表读数"></label>
+      <label class="f full"><span>驾驶员签字 <em>（可空，打印后手签也可以）</em></span>
+        <input id="signature" type="text" autocomplete="off" placeholder="填签字"></label>
+    </div>
+    <div class="hint" id="distanceHint"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">2</span>行程停靠站 Stops</h2>
+    <p class="section-hint">按行程顺序逐站填写，每一站一行：州、邮编（ZIP）、提卸货号、备注。与表格底部的 STOP 1–10 一一对应，最多 10 站；没有的项目可空。</p>
+    <div id="stopRows"></div>
+    <button class="add-btn" id="addStop" type="button">＋ 添加一站</button>
+    <div class="hint" id="stopHint"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">3</span>加油记录</h2>
+    <div id="rows"></div>
+    <button class="add-btn" id="addRow" type="button">＋ 添加一次加油</button>
+    <div class="hint" id="rowHint"></div>
+    <div class="hint">柴油总价 = 加仑 × 单价，自动算；如果和油单上的数字对不上，可以直接改柴油总价那一格。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">4</span>总计</h2>
+    <div class="totals">
+      <div class="t"><span>总里程（英里）</span><b id="tDistance">—</b></div>
+      <div class="t"><span>柴油总加仑</span><b id="tGallons">0.000</b></div>
+      <div class="t"><span>柴油总价</span><b id="tDiesel">$0.00</b></div>
+      <div class="t"><span>DEF 总计</span><b id="tDef">$0.00</b></div>
+      <div class="t grand"><span>全部总计（柴油 + DEF）</span><b id="tGrand">$0.00</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">5</span>导出照片</h2>
+    <div class="export-btns">
+      <button class="exp-btn share" id="sharePhoto" type="button">分享照片</button>
+      <button class="exp-btn save" id="savePhoto" type="button">保存到本地</button>
+    </div>
+    <div class="hint">「分享照片」发出去的是照片本身，不是链接，可以直接发微信。「保存到本地」：iPhone 会弹出面板，选「存储图像」存到相册；安卓和电脑直接下载。只导出当前这一页。每一页都保存在这台手机的浏览器里，刷新或关掉再打开都还在，点顶部页码可以返回旧页查看、修改、导出；换一趟新的点底部「开启新的一页」，原来那一页不会丢。</div>
+    <div class="export-image-wrap" id="exportImageWrap">
+      <div class="export-image-title">导出的照片</div>
+      <div id="exportImageHolder"></div>
+      <div class="hint">这就是导出的照片本身。</div>
+    </div>
+    <button class="clear-btn" id="clearAll" type="button">清空重填（只清当前这一页）</button>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">6</span>表格预览</h2>
+    <canvas id="preview" width="1190" height="1684"></canvas>
+    <div class="hint">导出的照片就是这个版式。</div>
+  </section>
+</div>
+
+<div class="sticky-bar">
+  <div class="sticky-inner">
+    <button id="stickyNew" class="sticky-new" type="button">开启新的一页</button>
+    <button id="stickyExport" class="sticky-export" type="button">导出</button>
+    <button id="stickyClear" class="sticky-clear" type="button">清空重填</button>
+  </div>
+</div>
+
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <h3 id="modalTitle">确认</h3>
+    <p id="modalText"></p>
+    <div class="btns">
+      <button class="cancel" id="modalCancel" type="button">取消</button>
+      <button class="confirm" id="modalConfirm" type="button">确定</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================= 数据（多页保留） =================
+   localStorage 存 {v:2, current:当前页下标, pages:[每一页]}；
+   旧版单页数据（直接是表头字段）自动变成第 1 页，不丢失。 */
+var LS_KEY = "ivdr-form-v1";
+var MAX_FUEL_ROWS = 14; /* 原始 IVDR 表格加油区 14 行空位 */
+var PAGE_FIELDS = ["driver1","driver2","departure","returnDate","origin","destination",
+                   "truck","trailer","odoBegin","odoEnd","signature"];
+function blankRow(){ return {date:"",city:"",state:"",zip:"",gallons:"",price:"",diesel:"",dieselManual:false,def:""}; }
+function blankStop(){ return {state:"",zip:"",cargo:"",note:""}; }
+function blankPage(){
+  return {
+    driver1:"", driver2:"", departure:"", returnDate:"", origin:"", destination:"",
+    truck:"", trailer:"", odoBegin:"", odoEnd:"", signature:"",
+    stopRows:[blankStop(), blankStop(), blankStop()],
+    rows:[blankRow(), blankRow(), blankRow()]
+  };
+}
+function isStopEmpty(s){
+  return !String(s.state||"").trim() && !String(s.zip||"").trim() &&
+         !String(s.cargo||"").trim() && !String(s.note||"").trim();
+}
+function isPageEmpty(page){
+  for(var i=0;i<PAGE_FIELDS.length;i++){
+    if(String(page[PAGE_FIELDS[i]]||"").trim()) return false;
+  }
+  if((page.stopRows||[]).some(function(s){ return !isStopEmpty(s); })) return false;
+  if((page.rows||[]).some(function(r){ return !isRowEmpty(r); })) return false;
+  return true;
+}
+function sanitizePage(s){
+  var page = blankPage();
+  page.stopRows = [];
+  page.rows = [];
+  if(s && typeof s === "object"){
+    PAGE_FIELDS.forEach(function(k){
+      if(typeof s[k] === "string") page[k] = s[k];
+    });
+    if(Array.isArray(s.rows)) page.rows = s.rows.map(function(r){
+      var b = blankRow();
+      for(var kk in b){ if(r && r[kk] !== undefined) b[kk] = r[kk]; }
+      return b;
+    });
+    if(Array.isArray(s.stopRows)){
+      page.stopRows = s.stopRows.slice(0,10).map(function(r){
+        var b = blankStop();
+        for(var kk2 in b){ if(r && typeof r[kk2] === "string") b[kk2] = r[kk2]; }
+        return b;
+      });
+    }else if(typeof s.stops === "string" && s.stops.trim()){
+      /* 更旧版只有停靠州字符串，转成逐站行，州不丢失，邮编/货号/备注留空待补 */
+      page.stopRows = s.stops.split(/[\s,，、;；\/]+/)
+        .map(function(x){ return x.trim().toUpperCase(); })
+        .filter(function(x){ return x.length > 0; })
+        .slice(0,10)
+        .map(function(st){ var b = blankStop(); b.state = st; return b; });
+    }
+  }
+  /* 加油行上限 14：旧数据若超过，先去掉空行，仍超过才截到 14 行 */
+  while(page.rows.length > MAX_FUEL_ROWS){
+    var emptyIdx = -1;
+    for(var ei = page.rows.length - 1; ei >= 0; ei--){
+      if(isRowEmpty(page.rows[ei])){ emptyIdx = ei; break; }
+    }
+    if(emptyIdx === -1){ page.rows = page.rows.slice(0, MAX_FUEL_ROWS); break; }
+    page.rows.splice(emptyIdx, 1);
+  }
+  if(!page.stopRows.length) page.stopRows = [blankStop(), blankStop(), blankStop()];
+  if(!page.rows.length) page.rows = [blankRow(), blankRow(), blankRow()];
+  return page;
+}
+var pages = [blankPage()];
+var currentPage = 0;
+var state = pages[0]; /* state 始终指向当前页，导出/预览/总计只看当前页 */
+function loadState(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var s = JSON.parse(raw);
+      if(s && Array.isArray(s.pages) && s.pages.length){
+        pages = s.pages.map(sanitizePage);
+        currentPage = (typeof s.current === "number" && isFinite(s.current))
+          ? Math.floor(s.current) : 0;
+      }else if(s && typeof s === "object"){
+        /* 旧版单页数据：整页原样变成第 1 页 */
+        pages = [sanitizePage(s)];
+        currentPage = 0;
+      }
+    }
+  }catch(e){}
+  if(!pages.length) pages = [blankPage()];
+  if(currentPage < 0) currentPage = 0;
+  if(currentPage >= pages.length) currentPage = pages.length - 1;
+  state = pages[currentPage];
+}
+var saveTimer = null;
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify(
+        {v:2, current:currentPage, pages:pages}));
+    }catch(e){}
+  }, 150);
+}
+
+/* ================= 工具 ================= */
+function $(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(String(v).replace(/[^0-9.\-]/g,"")); return isNaN(n) ? null : n; }
+function r2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+function fmtMoney(n){ return n === null ? "" : n.toFixed(2); }
+function fmtGal(n){ return n === null ? "" : n.toFixed(3); }
+function fmtDate(iso){
+  if(!iso) return "";
+  var p = iso.split("-");
+  if(p.length !== 3) return iso;
+  /* 与正式提交的 IVDR 一致：只写月/日，如 12/20，不带年份 */
+  return p[1] + "/" + p[2];
+}
+function rowDiesel(r){
+  if(r.dieselManual){ return num(r.diesel); }
+  var g = num(r.gallons), p = num(r.price);
+  if(g === null || p === null) return num(r.diesel);
+  return r2(g * p);
+}
+function rowTotal(r){
+  var d = rowDiesel(r), f = num(r.def);
+  if(d === null && f === null) return null;
+  return r2((d || 0) + (f || 0));
+}
+function isRowEmpty(r){
+  return !r.date && !r.city.trim() && !r.state.trim() && !r.zip.trim() &&
+         !String(r.gallons).trim() && !String(r.price).trim() &&
+         !String(r.diesel).trim() && !String(r.def).trim();
+}
+function filledRows(){ return state.rows.filter(function(r){ return !isRowEmpty(r); }); }
+function totals(){
+  var g = 0, d = 0, f = 0;
+  filledRows().forEach(function(r){
+    var gv = num(r.gallons); if(gv !== null) g += gv;
+    var dv = rowDiesel(r); if(dv !== null) d += dv;
+    var fv = num(r.def); if(fv !== null) f += fv;
+  });
+  return { gallons: Math.round(g*1000)/1000, diesel: r2(d), def: r2(f), grand: r2(d+f) };
+}
+function distance(){
+  var a = num(state.odoBegin), b = num(state.odoEnd);
+  if(a === null || b === null) return null;
+  return Math.round(b - a);
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+}
+
+/* ================= 表格版式模型（与原 IVDR 表一致） =================
+   坐标单位 pt，表格总宽 538。每个 cell: x0,x1 为横向边界，text 可含 \n。
+   fill: label / hdr / banner / null；num 为数值，fmt 为数字格式。 */
+var LABEL_BG = "#D9E1F2", HDR_BG = "#BDD7EE", BANNER_BG = "#2F5496";
+function buildModel(){
+  var rows = filledRows(), tot = totals(), dist = distance();
+  var stopRows = (state.stopRows || []).slice(0,10);
+  var drivers = [state.driver1.trim(), state.driver2.trim()].filter(Boolean).join("\n");
+  var begin = num(state.odoBegin), end = num(state.odoEnd);
+  var model = [];
+  function R(h, cells){ model.push({h:h, cells:cells}); }
+  function C(x0,x1,text,o){ o = o || {}; o.x0=x0; o.x1=x1; o.text=text||""; return o; }
+  /* 表头 8 列边界 */
+  R(26,[C(0,538,"INDIVIDUAL VEHICLE DISTANCE RECORDS (IVDRs)",{size:12})]);
+  R(22,[C(0,538,"个人行车记录表",{size:12})]);
+  R(42,[
+    C(0,122,"DRIVER NAME:\n驾驶员姓名：",{fill:"label",bold:true,size:10}),
+    C(122,232,drivers,{}),
+    C(232,340,"DEPARTURE DATE:\n出发日期：",{fill:"label",bold:true,size:10}),
+    C(340,397,fmtDate(state.departure),{}),
+    C(397,462,"RETURN DATE:\n回程日期：",{fill:"label",bold:true,size:10}),
+    C(462,538,fmtDate(state.returnDate),{})
+  ]);
+  R(42,[
+    C(0,122,"DRIVER SIGNATURE:\n驾驶员签字：",{fill:"label",bold:true,size:10}),
+    C(122,232,state.signature.trim(),{}),
+    C(232,340,"DEPARTURE LOCATION:\n出发地点：",{fill:"label",bold:true,size:10}),
+    C(340,397,state.origin.trim().toUpperCase(),{}),
+    C(397,462,"DESTINATION:\n终点：",{fill:"label",bold:true,size:7.5}),
+    C(462,538,state.destination.trim().toUpperCase(),{})
+  ]);
+  R(86,[
+    C(0,67,"TRUCK NUMBER\n车头：",{fill:"label",bold:true,size:10}),
+    C(67,122,state.truck.trim(),{}),
+    C(122,182,"TRAILER NUMBER\n柜子：",{fill:"label",bold:true,size:10}),
+    C(182,232,state.trailer.trim(),{}),
+    C(232,340,"ODOMETER / HUBODOMETER\nBEGINNING READING\n里程表原始读数：",{fill:"label",bold:true,size:10}),
+    C(340,397,"",{num:begin,fmt:"int"}),
+    C(397,462,"ODOMETER / HUBODOMETER\nENDING READING\n里程表结束读数：",{fill:"label",bold:true,size:10}),
+    C(462,538,"",{num:end,fmt:"int"})
+  ]);
+  R(28,[
+    C(0,122,"TOTAL DISTANCE\n总里程数：",{fill:"label",bold:true,size:10}),
+    C(122,232,"",{num:dist,fmt:"int"}),
+    C(232,538,"COMPANY NAME: ",{align:"left"})
+  ]);
+  /* 加油 9 列边界 */
+  var fx = [0,57,122,172,217,287,347,412,472,538];
+  R(24,[C(0,538,"FUEL 加油情况",{fill:"banner",bold:true,size:13,color:"#FFFFFF"})]);
+  var heads = ["DATE\n日期","CITY\n城市","STATE\n州名","ZIP\n邮编","DISEL GALLONS\n柴油加仑",
+               "DISEL PRICE\n柴油价格","DISEL TOTAL\n柴油总价","DEF TOTAL\nDEF总价","TOTAL\n所有总价"];
+  R(30, heads.map(function(t,i){ return C(fx[i],fx[i+1],t,{fill:"hdr",bold:true,size:8.5}); }));
+  var nFuel = MAX_FUEL_ROWS; /* 预览/导出加油区固定 14 行，与原表一致 */
+  for(var i=0;i<nFuel;i++){
+    var r = rows[i];
+    if(!r){ R(18, fx.slice(0,9).map(function(x,j){ return C(x,fx[j+1],"",{}); })); continue; }
+    R(18,[
+      C(fx[0],fx[1],fmtDate(r.date),{size:10.5}),
+      C(fx[1],fx[2],r.city.trim(),{size:10.5}),
+      C(fx[2],fx[3],r.state.trim().toUpperCase(),{size:10.5}),
+      C(fx[3],fx[4],r.zip.trim(),{size:10.5}),
+      C(fx[4],fx[5],"",{num:num(r.gallons),fmt:"gal",size:10.5}),
+      C(fx[5],fx[6],"",{num:num(r.price),fmt:"gal",size:10.5}),
+      C(fx[6],fx[7],"",{num:rowDiesel(r),fmt:"money",size:10.5}),
+      C(fx[7],fx[8],"",{num:num(r.def),fmt:"money",size:10.5}),
+      C(fx[8],fx[9],"",{num:rowTotal(r),fmt:"money",size:10.5})
+    ]);
+  }
+  R(24,[
+    C(0,217,"总计：",{bold:true}),
+    C(217,287,"",{num:tot.gallons,fmt:"gal",bold:true}),
+    C(287,347,"总计：",{bold:true}),
+    C(347,412,"",{num:tot.diesel,fmt:"money",bold:true}),
+    C(412,472,"",{num:tot.def,fmt:"money",bold:true}),
+    C(472,538,"",{num:tot.grand,fmt:"money",bold:true})
+  ]);
+  /* 行程 STOP 表（原表第25行表头）：行程 A:B | 州 C | 邮编 D | 提卸货号 E:F | 备注 G:I
+     列边界与加油表共用同一网格：A0 B57 C122 D172 E217 F287 G347 H412 I472，右界538 */
+  var sx = [0,122,172,217,347,538];
+  var sheads = ["行程","州","邮编","提卸货号","备注"];
+  R(22, sheads.map(function(t,i){ return C(sx[i],sx[i+1],t,{fill:"hdr",bold:true}); }));
+  for(var j=0;j<10;j++){
+    var sr = stopRows[j] || blankStop();
+    R(18,[
+      C(sx[0],sx[1],"STOP " + (j+1),{bold:true,align:"left",size:10.5}),
+      C(sx[1],sx[2],String(sr.state||"").trim().toUpperCase(),{size:10.5}),
+      C(sx[2],sx[3],String(sr.zip||"").trim(),{size:10.5}),
+      C(sx[3],sx[4],String(sr.cargo||"").trim(),{size:10.5}),
+      C(sx[4],sx[5],String(sr.note||"").trim(),{size:10.5})
+    ]);
+  }
+  return model;
+}
+function cellText(c){
+  if(c.num !== undefined && c.num !== null){
+    if(c.fmt === "money") return c.num.toFixed(2);
+    if(c.fmt === "gal") return c.num.toFixed(3);
+    return String(Math.round(c.num));
+  }
+  return c.text || "";
+}
+
+/* ================= Canvas 绘制（预览 / 照片共用） ================= */
+function drawForm(canvas, scale){
+  var PAGE_W = 595, PAGE_H = 842, TABLE_W = 538;
+  canvas.width = Math.round(PAGE_W * scale);
+  canvas.height = Math.round(PAGE_H * scale);
+  var ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  var model = buildModel();
+  var contentH = model.reduce(function(a,r){ return a + r.h; }, 0);
+  /* 尽量填满 A4 竖版一页：按可用高度放大，但不超可用宽度；上下居中留边 */
+  var fit = Math.min((PAGE_W - 56) / TABLE_W, (PAGE_H - 64) / contentH);
+  var s = scale * fit;
+  var ox = (PAGE_W - TABLE_W * fit) / 2 * scale;
+  var oy = (PAGE_H - contentH * fit) / 2 * scale;
+  ctx.textBaseline = "middle";
+  var y = oy;
+  model.forEach(function(row){
+    var rh = row.h * s;
+    row.cells.forEach(function(c){
+      var x = ox + c.x0 * s, w = (c.x1 - c.x0) * s;
+      if(c.fill){
+        ctx.fillStyle = c.fill === "label" ? LABEL_BG : c.fill === "hdr" ? HDR_BG : BANNER_BG;
+        ctx.fillRect(x, y, w, rh);
+      }
+      ctx.strokeStyle = "#000000";
+      ctx.lineWidth = Math.max(1, s * 0.9);
+      ctx.strokeRect(x, y, w, rh);
+      var text = cellText(c);
+      if(!text) return;
+      var size = (c.size || 11) * s;
+      ctx.fillStyle = c.color || "#000000";
+      var pad = 4 * s, maxW = w - pad * 2;
+      function setFont(){ ctx.font = (c.bold ? "bold " : "") + size + "px Arial, 'PingFang SC', 'Microsoft YaHei', sans-serif"; }
+      /* 按单词换行（不把 TRAILER NUMBER 这类词从中间拆开），
+         单个词本身太宽或总行高超出行高时才缩小字号 */
+      var wordOverflow = false;
+      function wrapLines(){
+        setFont();
+        wordOverflow = false;
+        var out = [];
+        text.split("\n").forEach(function(part){
+          if(ctx.measureText(part).width <= maxW){ out.push(part); return; }
+          var cur = "";
+          part.split(" ").forEach(function(word){
+            if(ctx.measureText(word).width > maxW){
+              wordOverflow = true;
+              if(cur){ out.push(cur); cur = ""; }
+              var piece = "";
+              for(var i=0;i<word.length;i++){
+                if(ctx.measureText(piece + word[i]).width > maxW && piece){
+                  out.push(piece); piece = word[i];
+                }else piece += word[i];
+              }
+              cur = piece;
+              return;
+            }
+            var trial = cur ? cur + " " + word : word;
+            if(ctx.measureText(trial).width > maxW && cur){ out.push(cur); cur = word; }
+            else cur = trial;
+          });
+          if(cur) out.push(cur);
+        });
+        return out;
+      }
+      var lines = wrapLines();
+      while((wordOverflow || lines.length * size * 1.18 > rh - 3 * s) && size > 6.2 * s){
+        size *= 0.93;
+        lines = wrapLines();
+      }
+      setFont();
+      var lineH = size * 1.18;
+      var startY = y + rh/2 - (lines.length - 1) * lineH / 2;
+      lines.forEach(function(line, li){
+        var tx;
+        if(c.align === "left"){ ctx.textAlign = "left"; tx = x + pad; }
+        else { ctx.textAlign = "center"; tx = x + w/2; }
+        ctx.fillText(line, tx, startY + li * lineH);
+      });
+    });
+    y += rh;
+  });
+  return canvas;
+}
+var previewTimer = null;
+function renderPreview(){
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(function(){ drawForm($("preview"), 2); }, 120);
+}
+
+function xmlEsc(s){
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+    .replace(/"/g,"&quot;");
+}
+
+/* ================= 照片（PNG）生成 ================= */
+function dataUrlBytes(url){
+  var b64 = url.split(",")[1], bin = atob(b64), out = new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function buildPng(){
+  var canvas = drawForm(document.createElement("canvas"), 2.5);
+  return dataUrlBytes(canvas.toDataURL("image/png"));
+}
+
+/* ================= 导出（分享优先，不行再下载） ================= */
+function fileBase(){
+  var d = state.departure ? state.departure.replace(/-/g,"") :
+    new Date().toISOString().slice(0,10).replace(/-/g,"");
+  return "IVDR-" + d;
+}
+var exportImageUrl = null;
+function showExportImage(blob, filename){
+  var holder = $("exportImageHolder"), wrap = $("exportImageWrap");
+  if(exportImageUrl) URL.revokeObjectURL(exportImageUrl);
+  exportImageUrl = URL.createObjectURL(blob);
+  holder.innerHTML = "";
+  var img = document.createElement("img");
+  img.id = "exportImage";
+  img.alt = filename;
+  img.src = exportImageUrl;
+  holder.appendChild(img);
+  wrap.classList.add("show");
+  return wrap;
+}
+function hideExportImage(){
+  /* 内容改过或换了页之后，旧的导出照片作废，避免发出旧版 */
+  var wrap = $("exportImageWrap");
+  if(!wrap || !wrap.classList.contains("show")) return;
+  wrap.classList.remove("show");
+  $("exportImageHolder").innerHTML = "";
+  if(exportImageUrl){ URL.revokeObjectURL(exportImageUrl); exportImageUrl = null; }
+}
+function isIOS(){
+  var ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+function exportPhoto(mode){
+  var filename = fileBase() + ".png";
+  var blob = new Blob([buildPng()], {type:"image/png"});
+  /* 照片先显示在页面下方预览 */
+  var imageWrap = showExportImage(blob, filename);
+  var file = null;
+  try{ file = new File([blob], filename, {type:"image/png"}); }catch(e){}
+  var canShareFile = !!(file && navigator.canShare &&
+    navigator.canShare({files:[file]}) && navigator.share);
+  /* 分享照片：走系统分享面板；保存到本地：只有 iPhone 走分享面板选「存储图像」，
+     安卓/电脑直接下载 */
+  var useSharePanel = canShareFile && (mode === "share" || isIOS());
+  if(useSharePanel){
+    /* 只传文件本身，不带 title/text/url，带了微信会把它变成链接卡片而不是照片 */
+    navigator.share({files:[file]}).catch(function(err){
+      if(err && err.name === "AbortError"){
+        imageWrap.scrollIntoView({behavior:"smooth", block:"center"});
+        toast("已取消，照片已显示在下方");
+        return;
+      }
+      download(blob, filename);
+      imageWrap.scrollIntoView({behavior:"smooth", block:"center"});
+    });
+    return;
+  }
+  download(blob, filename);
+  imageWrap.scrollIntoView({behavior:"smooth", block:"center"});
+}
+function download(blob, filename){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  toast("已生成 " + filename);
+}
+/* ================= 界面渲染 ================= */
+var HEAD_FIELDS = ["driver1","driver2","departure","returnDate","origin","destination",
+                   "truck","trailer","odoBegin","odoEnd","signature"];
+function renderHead(){
+  HEAD_FIELDS.forEach(function(k){ $(k).value = state[k]; });
+}
+function fieldHtml(label, key, attrs, value, cls){
+  return '<label class="f'+(cls ? " " + cls : "")+'"><span>'+label+'</span><input data-k="'+key+'" '+attrs+
+    ' value="'+xmlEsc(value).replace(/"/g,"&quot;")+'"></label>';
+}
+function validateStop(card){
+  var zip = card.querySelector('[data-k="zip"]');
+  if(zip) zip.classList.toggle("bad", zip.value.trim() !== "" && !/^\d{5}$/.test(zip.value.trim()));
+  var st = card.querySelector('[data-k="state"]');
+  if(st) st.classList.toggle("bad", st.value.trim() !== "" && !/^[A-Za-z]{2}$/.test(st.value.trim()));
+}
+function renderStopRows(){
+  var box = $("stopRows");
+  box.innerHTML = state.stopRows.map(function(s, i){
+    return '<div class="row-card stop-card" data-i="'+i+'">'+
+      '<div class="row-head"><b>STOP '+(i+1)+'</b>'+
+      '<button class="del-btn" type="button" data-role="delStop">删除这一站</button></div>'+
+      '<div class="grid">'+
+      fieldHtml("州","state",'type="text" autocomplete="off" autocapitalize="characters" maxlength="2" placeholder="州缩写"',s.state)+
+      fieldHtml("邮编 ZIP（5位）","zip",'type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="5 位数字"',s.zip)+
+      fieldHtml("提卸货号","cargo",'type="text" autocomplete="off" placeholder="提货 / 卸货货号"',s.cargo,"full")+
+      fieldHtml("备注（可空）","note",'type="text" autocomplete="off" placeholder="备注"',s.note,"full")+
+      '</div></div>';
+  }).join("");
+  box.querySelectorAll(".stop-card").forEach(function(card){
+    var i = Number(card.getAttribute("data-i"));
+    card.querySelectorAll("input[data-k]").forEach(function(inp){
+      inp.addEventListener("input", function(){
+        state.stopRows[i][inp.getAttribute("data-k")] = inp.value;
+        validateStop(card);
+        afterChange(false);
+      });
+      inp.addEventListener("blur", function(){ validateStop(card); });
+    });
+    card.querySelector('[data-role="delStop"]').addEventListener("click", function(){
+      function doDelete(){
+        state.stopRows.splice(i,1);
+        if(!state.stopRows.length) state.stopRows = [blankStop()];
+        renderStopRows();
+        afterChange(false);
+      }
+      if(isStopEmpty(state.stopRows[i]) || state.stopRows.length === 1){ doDelete(); }
+      else{
+        confirmModal("删除这一站？", "STOP " + (i+1) + " 的州、邮编、提卸货号和备注会被删掉，后面的站会依次往前挪。", doDelete);
+      }
+    });
+    validateStop(card);
+  });
+  var addBtn = $("addStop");
+  addBtn.disabled = state.stopRows.length >= 10;
+  $("stopHint").textContent = state.stopRows.length >= 10
+    ? "已到 10 站上限（STOP 1–10），不能再添加。"
+    : "当前 " + state.stopRows.length + " 站，最多 10 站。";
+}
+function renderRows(){
+  var box = $("rows");
+  box.innerHTML = state.rows.map(function(r, i){
+    var d = rowDiesel(r), t = rowTotal(r);
+    return '<div class="row-card" data-i="'+i+'">'+
+      '<div class="row-head"><b>第 '+(i+1)+' 次加油</b>'+
+      '<span class="sum">本行合计 <b data-role="rowTotal">'+(t===null?"—":"$"+t.toFixed(2))+'</b></span>'+
+      '<button class="del-btn" type="button" data-role="del">删除</button></div>'+
+      '<div class="grid">'+
+      fieldHtml("日期","date",'type="date"',r.date)+
+      fieldHtml("城市","city",'type="text" autocomplete="off" placeholder="填城市"',r.city)+
+      fieldHtml("州","state",'type="text" autocomplete="off" autocapitalize="characters" maxlength="2" placeholder="州缩写"',r.state)+
+      fieldHtml("ZIP 邮编（5位）","zip",'type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="5 位数字"',r.zip)+
+      fieldHtml("柴油加仑","gallons",'type="text" inputmode="decimal" autocomplete="off" placeholder="填加仑数"',r.gallons)+
+      fieldHtml("单价 $/加仑","price",'type="text" inputmode="decimal" autocomplete="off" placeholder="填单价"',r.price)+
+      '<label class="f"><span>柴油总价 $</span><input data-k="diesel" type="text" inputmode="decimal" '+
+        'autocomplete="off" placeholder="自动算" value="'+(d===null?"":d.toFixed(2))+'">'+
+        '<span class="auto-note" data-role="manualNote"'+(r.dieselManual?' style="display:block"':'')+
+        '>已手动改过 <button type="button" data-role="autoBtn">恢复自动计算</button></span></label>'+
+      fieldHtml("DEF 金额 $（没有可空）","def",'type="text" inputmode="decimal" autocomplete="off" placeholder="填 DEF 金额"',r.def)+
+      '</div></div>';
+  }).join("");
+  box.querySelectorAll(".row-card").forEach(function(card){
+    var i = Number(card.getAttribute("data-i"));
+    card.querySelectorAll("input[data-k]").forEach(function(inp){
+      inp.addEventListener("input", function(){ onRowInput(i, inp, card); });
+      inp.addEventListener("blur", function(){ validateRow(card); });
+    });
+    card.querySelector('[data-role="del"]').addEventListener("click", function(){
+      if(isRowEmpty(state.rows[i]) || state.rows.length === 1){
+        state.rows.splice(i,1);
+        if(!state.rows.length) state.rows = [blankRow()];
+        afterChange(true);
+      }else{
+        confirmModal("删除这一行？", "第 " + (i+1) + " 次加油的记录会被删掉。", function(){
+          state.rows.splice(i,1);
+          if(!state.rows.length) state.rows = [blankRow()];
+          afterChange(true);
+        });
+      }
+    });
+    var autoBtn = card.querySelector('[data-role="autoBtn"]');
+    if(autoBtn) autoBtn.addEventListener("click", function(e){
+      e.preventDefault();
+      state.rows[i].dieselManual = false;
+      afterChange(true);
+    });
+    validateRow(card);
+  });
+  var addBtn = $("addRow");
+  addBtn.disabled = state.rows.length >= MAX_FUEL_ROWS;
+  $("rowHint").textContent = state.rows.length >= MAX_FUEL_ROWS
+    ? "已到 14 行上限（表格加油区共 14 行），不能再添加。"
+    : "当前 " + state.rows.length + " 次，最多 14 次。";
+}
+function validateRow(card){
+  var zip = card.querySelector('[data-k="zip"]');
+  if(zip) zip.classList.toggle("bad", zip.value.trim() !== "" && !/^\d{5}$/.test(zip.value.trim()));
+  var st = card.querySelector('[data-k="state"]');
+  if(st) st.classList.toggle("bad", st.value.trim() !== "" && !/^[A-Za-z]{2}$/.test(st.value.trim()));
+}
+function onRowInput(i, inp, card){
+  var r = state.rows[i], k = inp.getAttribute("data-k");
+  if(k === "diesel"){
+    r.diesel = inp.value;
+    r.dieselManual = inp.value.trim() !== "";
+    var note = card.querySelector('[data-role="manualNote"]');
+    if(note) note.style.display = r.dieselManual ? "block" : "none";
+  }else{
+    r[k] = inp.value;
+    if((k === "gallons" || k === "price") && !r.dieselManual){
+      var d = rowDiesel(r);
+      var dInp = card.querySelector('[data-k="diesel"]');
+      if(dInp) dInp.value = d === null ? "" : d.toFixed(2);
+      r.diesel = d === null ? "" : d.toFixed(2);
+    }
+  }
+  var t = rowTotal(r);
+  var el = card.querySelector('[data-role="rowTotal"]');
+  if(el) el.textContent = t === null ? "—" : "$" + t.toFixed(2);
+  validateRow(card);
+  afterChange(false);
+}
+function renderTotals(){
+  var tot = totals(), dist = distance();
+  $("tDistance").textContent = dist === null ? "—" : dist.toLocaleString("en-US");
+  $("tGallons").textContent = tot.gallons.toFixed(3);
+  $("tDiesel").textContent = "$" + tot.diesel.toFixed(2);
+  $("tDef").textContent = "$" + tot.def.toFixed(2);
+  $("tGrand").textContent = "$" + tot.grand.toFixed(2);
+  $("distanceHint").textContent = dist === null ? "" :
+    (dist < 0 ? "⚠️ 结束里程比起始里程小，请检查一下填的数字。" :
+                "总里程 = 结束 − 起始 = " + dist.toLocaleString("en-US") + " 英里");
+}
+function afterChange(rerenderRows){
+  hideExportImage();
+  if(rerenderRows) renderRows();
+  renderTotals();
+  renderPager();
+  renderPreview();
+  saveState();
+}
+
+/* ================= 页码切换 ================= */
+function renderPager(){
+  $("pageInfo").textContent = "第 " + (currentPage+1) + " 页 / 共 " + pages.length + " 页";
+  $("pageSub").textContent = pages.length > 1
+    ? "点下面页码可以返回旧页查看、修改、导出"
+    : "点底部「开启新的一页」后，这一页会保留";
+  $("prevPage").disabled = currentPage <= 0;
+  $("nextPage").disabled = currentPage >= pages.length - 1;
+  var box = $("pageChips");
+  box.innerHTML = pages.map(function(page, i){
+    var label = "第 " + (i+1) + " 页 · " +
+      (page.departure ? fmtDate(page.departure) : "未填日期");
+    return '<button type="button" class="page-chip' + (i === currentPage ? " active" : "") +
+      '" data-page="' + i + '">' + xmlEsc(label) + '</button>';
+  }).join("");
+  box.querySelectorAll(".page-chip").forEach(function(chip){
+    chip.addEventListener("click", function(){
+      switchPage(Number(chip.getAttribute("data-page")));
+    });
+  });
+}
+function renderCurrentPage(){
+  hideExportImage();
+  renderHead();
+  renderStopRows();
+  renderRows();
+  renderTotals();
+  renderPager();
+  renderPreview();
+  saveState();
+}
+function switchPage(idx){
+  if(idx < 0 || idx >= pages.length || idx === currentPage) return;
+  currentPage = idx;
+  state = pages[currentPage];
+  renderCurrentPage();
+  toast("已切换到第 " + (currentPage+1) + " 页 / 共 " + pages.length + " 页");
+}
+
+/* ================= 确认弹窗 ================= */
+var modalCb = null;
+function confirmModal(title, text, cb){
+  $("modalTitle").textContent = title;
+  $("modalText").textContent = text;
+  modalCb = cb;
+  $("modalMask").classList.add("show");
+}
+$("modalCancel").addEventListener("click", function(){ $("modalMask").classList.remove("show"); modalCb = null; });
+$("modalConfirm").addEventListener("click", function(){
+  $("modalMask").classList.remove("show");
+  if(modalCb) modalCb();
+  modalCb = null;
+});
+$("modalMask").addEventListener("click", function(e){
+  if(e.target === $("modalMask")){ $("modalMask").classList.remove("show"); modalCb = null; }
+});
+
+/* ================= 事件绑定 ================= */
+HEAD_FIELDS.forEach(function(k){
+  $(k).addEventListener("input", function(){
+    state[k] = $(k).value;
+    afterChange(false);
+  });
+});
+$("addStop").addEventListener("click", function(){
+  if(state.stopRows.length >= 10){ toast("最多 10 站（STOP 1–10）"); return; }
+  state.stopRows.push(blankStop());
+  renderStopRows();
+  afterChange(false);
+  var cards = document.querySelectorAll(".stop-card");
+  var last = cards[cards.length-1];
+  if(last) last.scrollIntoView({behavior:"smooth", block:"center"});
+});
+$("addRow").addEventListener("click", function(){
+  if(state.rows.length >= MAX_FUEL_ROWS){ toast("最多 14 次加油（表格加油区共 14 行）"); return; }
+  state.rows.push(blankRow());
+  afterChange(true);
+  var cards = document.querySelectorAll(".row-card");
+  var last = cards[cards.length-1];
+  if(last) last.scrollIntoView({behavior:"smooth", block:"center"});
+});
+function requestNewPage(){
+  if(isPageEmpty(state)){
+    toast("这一页还是空的，已经是新的一页了，不用重复开");
+    window.scrollTo({top:0, behavior:"smooth"});
+    return;
+  }
+  /* 当前页已经自动保存，保留不动；新开一页空白的切过去 */
+  pages.push(blankPage());
+  currentPage = pages.length - 1;
+  state = pages[currentPage];
+  renderCurrentPage();
+  window.scrollTo({top:0, behavior:"smooth"});
+  toast("已开启第 " + pages.length + " 页，原来的页都保留着，点顶部页码可以返回去看");
+}
+function requestClearAll(){
+  var clearing = currentPage;
+  var others = pages.length > 1
+    ? "其他 " + (pages.length - 1) + " 页不受影响。"
+    : "";
+  confirmModal("是否确认清空重填？",
+    "只清空第 " + (clearing+1) + " 页的表头、行程停靠站和加油记录，" + others +
+    "清空后这一页不能恢复，请先确认已经导出保存。", function(){
+    pages[clearing] = blankPage();
+    if(currentPage === clearing) state = pages[currentPage];
+    renderCurrentPage();
+    window.scrollTo({top:0, behavior:"smooth"});
+    toast("第 " + (clearing+1) + " 页已清空，可以重新填了");
+  });
+}
+function requestDeletePage(){
+  if(pages.length <= 1){
+    toast("只剩一页了，不能删；要重填点底部「清空重填」");
+    return;
+  }
+  var deleting = currentPage;
+  var label = pages[deleting].departure
+    ? "（出发日期 " + fmtDate(pages[deleting].departure) + "）" : "";
+  confirmModal("删除第 " + (deleting+1) + " 页？",
+    "第 " + (deleting+1) + " 页" + label +
+    "的表头、行程停靠站和加油记录会被删掉，不能恢复；其他页保留。", function(){
+    pages.splice(deleting, 1);
+    if(currentPage >= pages.length) currentPage = pages.length - 1;
+    state = pages[currentPage];
+    renderCurrentPage();
+    window.scrollTo({top:0, behavior:"smooth"});
+    toast("已删除，现在是第 " + (currentPage+1) + " 页 / 共 " + pages.length + " 页");
+  });
+}
+$("clearAll").addEventListener("click", requestClearAll);
+$("stickyNew").addEventListener("click", requestNewPage);
+$("stickyClear").addEventListener("click", requestClearAll);
+$("prevPage").addEventListener("click", function(){ switchPage(currentPage - 1); });
+$("nextPage").addEventListener("click", function(){ switchPage(currentPage + 1); });
+$("deletePage").addEventListener("click", requestDeletePage);
+$("sharePhoto").addEventListener("click", function(){ exportPhoto("share"); });
+$("savePhoto").addEventListener("click", function(){ exportPhoto("save"); });
+$("stickyExport").addEventListener("click", function(){
+  $("sharePhoto").scrollIntoView({behavior:"smooth", block:"center"});
+});
+
+/* ================= 启动 ================= */
+loadState();
+renderHead();
+renderStopRows();
+renderRows();
+renderTotals();
+renderPager();
+drawForm($("preview"), 2);
+saveState(); /* 旧单页数据迁移后立刻按多页格式存回，不丢失 */
+</script>
+</body>
+</html>
