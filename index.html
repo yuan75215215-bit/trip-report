@@ -454,14 +454,14 @@
         </div>
 
         <div class="actions">
-          <button type="button" id="save-image">保存表格图片</button>
+          <button type="button" id="save-image">保存/分享表格图片</button>
           <button type="button" id="copy-text">一键复制文字</button>
         </div>
         <p class="toast" id="toast" role="status" aria-live="polite"></p>
 
         <div id="generated-wrap" hidden>
           <img id="generated-img" alt="生成的行程汇报表图片" />
-          <p class="generated-hint">图片已生成，长按图片也可以保存或转发到微信。</p>
+          <p class="generated-hint">图片已生成，长按图片选「存储图像」也可以存到相册或转发到微信。</p>
         </div>
       </section>
 
@@ -892,43 +892,67 @@
           return canvas;
         }
 
+        // dataURL -> Blob, done synchronously so navigator.share() still
+        // runs inside the tap gesture (iOS requires that).
+        function dataUrlToBlob(dataUrl) {
+          var parts = dataUrl.split(",");
+          var mime = /:(.*?);/.exec(parts[0])[1];
+          var binary = atob(parts[1]);
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i < binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return new Blob([bytes], { type: mime });
+        }
+
         el.saveImage.addEventListener("click", function () {
           var v = values();
           var canvas = drawReportImage(v);
           var filename = "行程汇报表-" + formatDateCN(v.arrival) + ".png";
+          var dataUrl = canvas.toDataURL("image/png");
+          var blob = dataUrlToBlob(dataUrl);
 
-          function showGenerated(url) {
-            el.generatedImg.src = url;
-            el.generatedWrap.hidden = false;
+          // Always show the generated image below as a long-press fallback.
+          el.generatedImg.src = dataUrl;
+          el.generatedWrap.hidden = false;
+
+          function downloadImage() {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+            showToast("图片已生成，长按下面图片也可保存转发");
           }
 
-          if (canvas.toBlob) {
-            canvas.toBlob(function (blob) {
-              if (!blob) {
-                showGenerated(canvas.toDataURL("image/png"));
-                showToast("图片已生成，长按下面图片保存");
-                return;
+          // iPhone: a[download] just opens the image in a new page and never
+          // reaches the photo album. Share the PNG file instead — the system
+          // sheet offers 存储图像 (save to album) and WeChat directly.
+          var file = null;
+          try {
+            file = new File([blob], filename, { type: "image/png" });
+          } catch (e) {
+            file = null;
+          }
+          if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: "行程汇报表" }).then(
+              function () {
+                showToast("选「存储图像」存相册，或直接发微信");
+              },
+              function (err) {
+                if (err && err.name === "AbortError") {
+                  showToast("已取消，下面的图片长按也可保存");
+                } else {
+                  downloadImage();
+                }
               }
-              var url = URL.createObjectURL(blob);
-              showGenerated(url);
-              var a = document.createElement("a");
-              a.href = url;
-              a.download = filename;
-              document.body.appendChild(a);
-              a.click();
-              document.body.removeChild(a);
-              showToast("图片已生成，长按下面图片也可保存转发");
-            }, "image/png");
+            );
           } else {
-            var dataUrl = canvas.toDataURL("image/png");
-            showGenerated(dataUrl);
-            var a2 = document.createElement("a");
-            a2.href = dataUrl;
-            a2.download = filename;
-            document.body.appendChild(a2);
-            a2.click();
-            document.body.removeChild(a2);
-            showToast("图片已生成，长按下面图片也可保存转发");
+            // Android / desktop: normal download.
+            downloadImage();
           }
         });
       })();
