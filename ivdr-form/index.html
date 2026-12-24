@@ -78,6 +78,11 @@
     background:var(--card);color:var(--danger);font-size:15px;font-weight:600;cursor:pointer;
     font-family:inherit;
   }
+  .clear-stop-btn{
+    min-height:32px;padding:3px 12px;border-radius:8px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--danger);font-size:14px;font-weight:600;cursor:pointer;
+    font-family:inherit;flex:none;
+  }
   label.f>span.auto-note{font-size:13px;color:var(--sub);margin-top:5px;display:none;font-weight:400}
   .auto-note button{
     border:none;background:none;color:var(--accent);font-size:13px;padding:4px 2px;
@@ -251,7 +256,7 @@
 
   <section class="card">
     <h2><span class="no">2</span>行程停靠站 Stops</h2>
-    <p class="section-hint">按行程顺序逐站填写，每一站一行：州、邮编（ZIP）、提卸货号、备注。与表格底部的 STOP 1–10 一一对应，最多 10 站；没有的项目可空。</p>
+    <p class="section-hint">按行程顺序逐站填写，每一站一行：州、邮编（ZIP）、提卸货号、备注。与表格底部的 STOP 1–10 一一对应，最多 10 站；没有的项目可空；填错了直接改那一格，或点该站「重填」只清空这一站。</p>
     <div id="stopRows"></div>
     <button class="add-btn" id="addStop" type="button">＋ 添加一站</button>
     <div class="hint" id="stopHint"></div>
@@ -262,7 +267,7 @@
     <div id="rows"></div>
     <button class="add-btn" id="addRow" type="button">＋ 添加一次加油</button>
     <div class="hint" id="rowHint"></div>
-    <div class="hint">柴油总价 = 加仑 × 单价，自动算；如果和油单上的数字对不上，可以直接改柴油总价那一格。</div>
+    <div class="hint">柴油总价 = 加仑 × 单价，自动算；如果和油单上的数字对不上，可以直接改柴油总价那一格。某一行填错了，点该行「重填」只清空这一行，其他行不受影响。</div>
   </section>
 
   <section class="card">
@@ -774,13 +779,14 @@ function renderStopRows(){
   box.innerHTML = state.stopRows.map(function(s, i){
     return '<div class="row-card stop-card" data-i="'+i+'">'+
       '<div class="row-head"><b>STOP '+(i+1)+'</b>'+
-      '<button class="del-btn" type="button" data-role="delStop">删除这一站</button></div>'+
+      '<button class="clear-stop-btn" type="button" data-role="clear-stop">重填</button></div>'+
       '<div class="grid">'+
       fieldHtml("州","state",'type="text" autocomplete="off" autocapitalize="characters" maxlength="2" placeholder="州缩写"',s.state)+
       fieldHtml("邮编 ZIP（5位）","zip",'type="text" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="5 位数字"',s.zip)+
       fieldHtml("提卸货号","cargo",'type="text" autocomplete="off" placeholder="提货 / 卸货货号"',s.cargo,"full")+
       fieldHtml("备注（可空）","note",'type="text" autocomplete="off" placeholder="备注"',s.note,"full")+
-      '</div></div>';
+      '</div>'+
+      '</div>';
   }).join("");
   box.querySelectorAll(".stop-card").forEach(function(card){
     var i = Number(card.getAttribute("data-i"));
@@ -792,19 +798,21 @@ function renderStopRows(){
       });
       inp.addEventListener("blur", function(){ validateStop(card); });
     });
-    card.querySelector('[data-role="delStop"]').addEventListener("click", function(){
-      function doDelete(){
-        state.stopRows.splice(i,1);
-        if(!state.stopRows.length) state.stopRows = [blankStop()];
+    validateStop(card);
+    var clearBtn = card.querySelector('[data-role="clear-stop"]');
+    if(clearBtn) clearBtn.addEventListener("click", function(){
+      if(isStopEmpty(state.stopRows[i])){
+        toast("STOP " + (i+1) + " 已经是空的");
+        return;
+      }
+      confirmModal("重填 STOP " + (i+1) + "？",
+        "只清空这一站填的州、邮编、提卸货号和备注，这一站还在，编号不变，其他站不受影响。", function(){
+        state.stopRows[i] = blankStop();
         renderStopRows();
         afterChange(false);
-      }
-      if(isStopEmpty(state.stopRows[i]) || state.stopRows.length === 1){ doDelete(); }
-      else{
-        confirmModal("删除这一站？", "STOP " + (i+1) + " 的州、邮编、提卸货号和备注会被删掉，后面的站会依次往前挪。", doDelete);
-      }
+        toast("STOP " + (i+1) + " 已清空，可以重填了");
+      });
     });
-    validateStop(card);
   });
   var addBtn = $("addStop");
   addBtn.disabled = state.stopRows.length >= 10;
@@ -819,7 +827,7 @@ function renderRows(){
     return '<div class="row-card" data-i="'+i+'">'+
       '<div class="row-head"><b>第 '+(i+1)+' 次加油</b>'+
       '<span class="sum">本行合计 <b data-role="rowTotal">'+(t===null?"—":"$"+t.toFixed(2))+'</b></span>'+
-      '<button class="del-btn" type="button" data-role="del">删除</button></div>'+
+      '<button class="del-btn" type="button" data-role="clear-row">重填</button></div>'+
       '<div class="grid">'+
       fieldHtml("日期","date",'type="date"',r.date)+
       fieldHtml("城市","city",'type="text" autocomplete="off" placeholder="填城市"',r.city)+
@@ -832,7 +840,8 @@ function renderRows(){
         '<span class="auto-note" data-role="manualNote"'+(r.dieselManual?' style="display:block"':'')+
         '>已手动改过 <button type="button" data-role="autoBtn">恢复自动计算</button></span></label>'+
       fieldHtml("DEF 金额 $（没有可空）","def",'type="text" inputmode="decimal" autocomplete="off" placeholder="填 DEF 金额"',r.def)+
-      '</div></div>';
+      '</div>'+
+      '</div>';
   }).join("");
   box.querySelectorAll(".row-card").forEach(function(card){
     var i = Number(card.getAttribute("data-i"));
@@ -840,18 +849,17 @@ function renderRows(){
       inp.addEventListener("input", function(){ onRowInput(i, inp, card); });
       inp.addEventListener("blur", function(){ validateRow(card); });
     });
-    card.querySelector('[data-role="del"]').addEventListener("click", function(){
-      if(isRowEmpty(state.rows[i]) || state.rows.length === 1){
-        state.rows.splice(i,1);
-        if(!state.rows.length) state.rows = [blankRow()];
-        afterChange(true);
-      }else{
-        confirmModal("删除这一行？", "第 " + (i+1) + " 次加油的记录会被删掉。", function(){
-          state.rows.splice(i,1);
-          if(!state.rows.length) state.rows = [blankRow()];
-          afterChange(true);
-        });
+    card.querySelector('[data-role="clear-row"]').addEventListener("click", function(){
+      if(isRowEmpty(state.rows[i])){
+        toast("第 " + (i+1) + " 次加油已经是空的");
+        return;
       }
+      confirmModal("重填第 " + (i+1) + " 次加油？",
+        "只清空这一行填的日期、城市、州、邮编、加仑、单价、柴油总价和 DEF。这一行还在，编号不变，其他行和表头、停靠站都不受影响，总计会重新算。", function(){
+        state.rows[i] = blankRow();
+        afterChange(true);
+        toast("第 " + (i+1) + " 次加油已清空，可以重填了");
+      });
     });
     var autoBtn = card.querySelector('[data-role="autoBtn"]');
     if(autoBtn) autoBtn.addEventListener("click", function(e){
@@ -864,7 +872,7 @@ function renderRows(){
   var addBtn = $("addRow");
   addBtn.disabled = state.rows.length >= MAX_FUEL_ROWS;
   $("rowHint").textContent = state.rows.length >= MAX_FUEL_ROWS
-    ? "已到 14 行上限（表格加油区共 14 行），不能再添加。"
+    ? "已到 14 行上限（表格加油区共 14 行），不能再添加；填错的点该行「重填」清空再填。"
     : "当前 " + state.rows.length + " 次，最多 14 次。";
 }
 function validateRow(card){
