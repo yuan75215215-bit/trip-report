@@ -4,13 +4,12 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="description" content="每趟结束填油费记录，自动算总计，导出照片" />
+<meta name="description" content="个人行程记录表：每趟结束填一次，自动算总计，导出照片" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="油费表填写" />
-<meta property="og:url" content="https://yuan75215215-bit.github.io/trip-report/ivdr-form/" />
-<meta property="og:description" content="每趟结束填油费记录，自动算总计，导出照片" />
+<meta property="og:title" content="个人行程记录表" />
+<meta property="og:description" content="个人行程记录表：每趟结束填一次，自动算总计，导出照片" />
 <link rel="icon" href="data:," />
-<title>油费表填写</title>
+<title>个人行程记录表</title>
 <style>
   :root{
     --bg:#eef2f8; --card:#ffffff; --ink:#14213a; --sub:#5b6b85;
@@ -199,12 +198,13 @@
     .pager-info b{font-size:17px}
   }
 </style>
+<meta property="og:url" content="https://yuan75215215-bit.github.io/trip-report/ivdr-form/">
 </head>
 <body>
 <div class="wrap">
   <div class="banner">
     <h1>INDIVIDUAL VEHICLE DISTANCE RECORDS</h1>
-    <p>个人行车记录表（IVDR）· 每趟结束填一次，自动算总计</p>
+    <p>个人行程记录表（IVDR）· 每趟结束填一次，自动算总计</p>
   </div>
 
   <div class="pager">
@@ -490,7 +490,7 @@ function buildModel(){
   function C(x0,x1,text,o){ o = o || {}; o.x0=x0; o.x1=x1; o.text=text||""; return o; }
   /* 表头 8 列边界 */
   R(26,[C(0,538,"INDIVIDUAL VEHICLE DISTANCE RECORDS (IVDRs)",{size:12})]);
-  R(22,[C(0,538,"个人行车记录表",{size:12})]);
+  R(22,[C(0,538,"个人行程记录表",{size:12})]);
   R(42,[
     C(0,122,"DRIVER NAME:\n驾驶员姓名：",{fill:"label",bold:true,size:10}),
     C(122,232,drivers,{}),
