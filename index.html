@@ -241,6 +241,7 @@
         padding-right: 6px;
       }
       table.report td { font-weight: 600; }
+      table.report tr[hidden] { display: none; }
       .check-item { white-space: nowrap; }
       .check-item + .check-item { margin-left: 12px; }
       .box { font-size: 1.08em; }
@@ -439,7 +440,7 @@
                 <th scope="row">询问</th>
                 <td id="cell-ask"></td>
               </tr>
-              <tr>
+              <tr id="row-next">
                 <th scope="row">下一趟</th>
                 <td id="cell-next"></td>
               </tr>
@@ -497,6 +498,7 @@
           cellArrivalDate: document.getElementById("cell-arrival-date"),
           cellTime: document.getElementById("cell-time"),
           cellAsk: document.getElementById("cell-ask"),
+          rowNext: document.getElementById("row-next"),
           cellNext: document.getElementById("cell-next"),
           textPreview: document.getElementById("text-preview"),
           saveImage: document.getElementById("save-image"),
@@ -595,16 +597,16 @@
             "到达 " + (outbound ? "GA" : "CA") + " 仓库";
           var p3, p4;
           if (state.run === "YES") {
-            p3 = "连跑";
-            p4 = "下一趟几时出？";
+            // 连跑就结束，文字版不再显示“下一趟几时出”
+            return [p1, p2, "连跑"].join("\n\n");
           } else if (state.run === "NO") {
             p3 = "不连跑";
             p4 = (!v.next && !hasNextHour(v))
               ? "下一趟几时出？"
               : "下一趟" + nextDatePart(v) + nextHourPart(v) + "出";
           } else {
-            p3 = "连跑？";
-            p4 = "下一趟几时出？";
+            p3 = "还不确定";
+            p4 = "下一趟还不确定";
           }
           return [p1, p2, p3, p4].join("\n\n");
         }
@@ -637,8 +639,16 @@
             checkItem(state.ampm === "AM", "上午") +
             checkItem(state.ampm === "PM", "下午") +
             ' <span class="check-item">' + v.arrivalHour + "点</span>";
-          el.cellAsk.innerHTML = checkItem(state.run === "YES", "连跑？");
-          if (state.run === "NO" && (v.next || hasNextHour(v))) {
+          // 连跑就结束：去掉“下一趟”行，询问行显示 ☑ 连跑
+          el.rowNext.hidden = state.run === "YES";
+          el.cellAsk.innerHTML = state.run === "UNKNOWN"
+            ? checkItem(true, "还不确定")
+            : state.run === "YES"
+              ? checkItem(true, "连跑")
+              : checkItem(false, "连跑？");
+          if (state.run === "UNKNOWN") {
+            el.cellNext.innerHTML = escapeHtml("下一趟还不确定");
+          } else if (state.run === "NO" && (v.next || hasNextHour(v))) {
             el.cellNext.innerHTML = checkItem(nextComplete(v), "下一趟几时出？") +
               '<span class="next-when">' +
               escapeHtml(nextWhenLabel(v)) +
@@ -750,8 +760,10 @@
           var titleH = 150;
           var rowH = 152;
           var nextRowH = 228;
-          var rows = 7;
-          var tableH = rowH * (rows - 1) + nextRowH;
+          // 连跑就结束：图片表格去掉“下一趟”行，高度相应变矮
+          var isYes = state.run === "YES";
+          var rows = isYes ? 6 : 7;
+          var tableH = isYes ? rowH * rows : rowH * (rows - 1) + nextRowH;
           var H = pad + titleH + tableH + pad;
 
           var canvas = document.createElement("canvas");
@@ -784,7 +796,7 @@
           var i, y, h;
           for (i = 0; i < rows; i++) {
             y = rowTop(i);
-            h = i === rows - 1 ? nextRowH : rowH;
+            h = !isYes && i === rows - 1 ? nextRowH : rowH;
             ctx.fillStyle = "#f2f4f6";
             ctx.fillRect(tableX, y, labelW, h);
             ctx.strokeRect(tableX, y, labelW, h);
@@ -845,18 +857,32 @@
           ctx.fillText(v.arrivalHour + "点", endX + 36, cy4 + 2);
 
           // 询问
-          checkText(vx, rowTop(5) + rowH / 2, state.run === "YES", "连跑？");
+          if (state.run === "UNKNOWN") {
+            checkText(vx, rowTop(5) + rowH / 2, true, "还不确定");
+          } else if (isYes) {
+            checkText(vx, rowTop(5) + rowH / 2, true, "连跑");
+          } else {
+            checkText(vx, rowTop(5) + rowH / 2, false, "连跑？");
+          }
 
-          // 下一趟 (two lines)
+          // 下一趟 (two lines, or one line when 还不确定; 连跑时没有这一行)
+          if (!isYes) {
           var nextTop = rowTop(6);
-          var nextFilled = state.run === "NO" && (v.next || hasNextHour(v));
-          checkText(vx, nextTop + 66, state.run === "NO" && nextComplete(v), "下一趟几时出？");
-          if (!nextFilled) ctx.fillStyle = "#8a949e";
-          ctx.fillText(
-            state.run === "NO" ? nextWhenLabel(v) : "____月____号 ____点",
-            vx, nextTop + 162
-          );
-          ctx.fillStyle = "#111820";
+          if (state.run === "UNKNOWN") {
+            ctx.fillStyle = "#111820";
+            ctx.textAlign = "left";
+            ctx.fillText("下一趟还不确定", vx, nextTop + nextRowH / 2 + 2);
+          } else {
+            var nextFilled = state.run === "NO" && (v.next || hasNextHour(v));
+            checkText(vx, nextTop + 66, state.run === "NO" && nextComplete(v), "下一趟几时出？");
+            if (!nextFilled) ctx.fillStyle = "#8a949e";
+            ctx.fillText(
+              state.run === "NO" ? nextWhenLabel(v) : "____月____号 ____点",
+              vx, nextTop + 162
+            );
+            ctx.fillStyle = "#111820";
+          }
+          }
 
           return canvas;
         }
