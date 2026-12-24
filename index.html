@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>行程汇报表</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f4;
+        --surface: #ffffff;
+        --surface-2: #f6f8fa;
+        --ink: #17202b;
+        --muted: #5d6b7a;
+        --line: #d3dbe3;
+        --asphalt: #17202b;
+        --amber: #f5b301;
+        --amber-ink: #17202b;
+        --accent: #0b6e63;
+        --accent-soft: #e2f2ef;
+        --paper: #ffffff;
+        --paper-ink: #111820;
+        --paper-line: #111820;
+        --shadow: 0 10px 28px rgba(23, 32, 43, 0.12);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10161d;
+          --surface: #1a232e;
+          --surface-2: #212c38;
+          --ink: #f2f5f8;
+          --muted: #a7b4c2;
+          --line: #33414f;
+          --asphalt: #f5b301;
+          --amber: #f5b301;
+          --amber-ink: #17202b;
+          --accent: #35c4b2;
+          --accent-soft: #173832;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+          "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+        font-size: 18px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+      }
+      h1 {
+        margin: 4px 0 2px;
+        font-size: 34px;
+        line-height: 1.15;
+        letter-spacing: 0.02em;
+        text-align: center;
+      }
+      .lede {
+        margin: 0 0 20px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      section { margin-top: 26px; }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 2px 12px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .section-title .step {
+        flex: 0 0 auto;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--asphalt);
+        color: var(--amber);
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      @media (prefers-color-scheme: dark) {
+        .section-title .step { color: #17202b; }
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px 16px 6px;
+      }
+      .field { margin-bottom: 18px; }
+      .field > label,
+      .field > .field-label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .hint {
+        margin: 6px 2px 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .seg {
+        display: grid;
+        gap: 10px;
+      }
+      .seg-2 { grid-template-columns: 1fr 1fr; }
+      .seg-3 { grid-template-columns: 1fr 1fr 1fr; }
+      button {
+        font: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .seg button {
+        min-height: 60px;
+        padding: 10px 6px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface-2);
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 700;
+        transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      }
+      .seg-3 button { font-size: 19px; }
+      .seg button[aria-pressed="true"] {
+        background: var(--asphalt);
+        border-color: var(--asphalt);
+        color: var(--amber);
+      }
+      @media (prefers-color-scheme: dark) {
+        .seg button[aria-pressed="true"] { color: #17202b; }
+      }
+      .seg button:active { transform: scale(0.985); }
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .two-col > *, .time-row > * { min-width: 0; }
+      #next-field .two-col { grid-template-columns: 1.12fr 0.88fr; }
+      #next-hour { font-size: 19px; padding-right: 30px; }
+      #next-hour:has(option[value=""]:checked) { color: var(--muted); font-weight: 500; }
+      input[type="text"],
+      input[type="date"],
+      select {
+        width: 100%;
+        min-width: 0;
+        min-height: 58px;
+        padding: 10px 12px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface-2);
+        color: var(--ink);
+        font: inherit;
+        font-size: 21px;
+        font-weight: 600;
+        appearance: none;
+        -webkit-appearance: none;
+      }
+      select {
+        background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+          linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-position: calc(100% - 22px) 55%, calc(100% - 14px) 55%;
+        background-size: 8px 8px;
+        background-repeat: no-repeat;
+        padding-right: 38px;
+      }
+      input:focus,
+      select:focus,
+      button:focus-visible {
+        outline: 3px solid var(--amber);
+        outline-offset: 2px;
+      }
+      input::placeholder { color: var(--muted); font-weight: 500; }
+      .time-row {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 12px;
+        align-items: stretch;
+      }
+      .time-row .seg button { min-height: 58px; }
+      #next-field {
+        border-top: 1px dashed var(--line);
+        padding-top: 16px;
+      }
+      #next-field[hidden] { display: none; }
+
+      /* ---- Preview table: always paper-white, like the exported image ---- */
+      .paper {
+        background: var(--paper);
+        color: var(--paper-ink);
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+        padding: 14px 12px 16px;
+      }
+      table.report {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: clamp(17px, 4.9vw, 24px);
+      }
+      table.report caption {
+        caption-side: top;
+        padding: 4px 0 14px;
+        font-size: clamp(26px, 7.5vw, 34px);
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: var(--paper-ink);
+      }
+      table.report th,
+      table.report td {
+        border: 2px solid var(--paper-line);
+        padding: 13px 12px;
+        vertical-align: middle;
+        word-break: break-word;
+      }
+      table.report th {
+        width: 31%;
+        text-align: left;
+        font-weight: 700;
+        background: #f2f4f6;
+        white-space: nowrap;
+        padding-left: 10px;
+        padding-right: 6px;
+      }
+      table.report td { font-weight: 600; }
+      .check-item { white-space: nowrap; }
+      .check-item + .check-item { margin-left: 12px; }
+      .box { font-size: 1.08em; }
+      .blank { color: #8a949e; letter-spacing: 0.04em; }
+      .next-when { display: block; margin-top: 4px; }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .actions button {
+        min-height: 68px;
+        padding: 12px 8px;
+        border-radius: 14px;
+        font-size: 20px;
+        font-weight: 800;
+        border: 2px solid transparent;
+      }
+      .actions button:active { transform: scale(0.985); }
+      #save-image {
+        background: var(--amber);
+        color: var(--amber-ink);
+      }
+      #copy-text {
+        background: var(--accent);
+        color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        #copy-text { color: #0b2420; }
+      }
+      .toast {
+        min-height: 28px;
+        margin: 10px 0 0;
+        text-align: center;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--accent);
+        opacity: 0;
+        transition: opacity 0.15s ease;
+      }
+      .toast.show { opacity: 1; }
+
+      #generated-wrap { margin-top: 6px; }
+      #generated-wrap[hidden] { display: none; }
+      #generated-img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+      }
+      .generated-hint {
+        margin: 10px 2px 0;
+        text-align: center;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .text-preview {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px 18px;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      footer {
+        margin-top: 28px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      @media (max-width: 380px) {
+        .seg-3 button { font-size: 17px; }
+        .actions button { font-size: 18px; }
+        table.report th, table.report td { padding: 11px 9px; }
+        .check-item + .check-item { margin-left: 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+        .seg button:active, .actions button:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>行程汇报表</h1>
+      <p class="lede">填好后保存图片或复制文字，发给调度。</p>
+
+      <section aria-labelledby="fill-title">
+        <h2 class="section-title" id="fill-title"><span class="step">1</span>填选</h2>
+        <div class="card">
+          <div class="field">
+            <span class="field-label" id="dir-label">方向</span>
+            <div class="seg seg-2" role="group" aria-labelledby="dir-label">
+              <button type="button" id="dir-ca-ga" aria-pressed="true">CA → GA</button>
+              <button type="button" id="dir-ga-ca" aria-pressed="false">GA → CA</button>
+            </div>
+          </div>
+
+          <div class="two-col">
+            <div class="field">
+              <label for="truck">车头号码</label>
+              <input type="text" id="truck" value="017" inputmode="numeric" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="container">柜子</label>
+              <input type="text" id="container" placeholder="如 99I" autocomplete="off" autocapitalize="characters" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="arrival-date">到达日期</label>
+            <input type="date" id="arrival-date" />
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="time-label">大概时间</span>
+            <div class="time-row">
+              <div class="seg seg-2" role="group" aria-labelledby="time-label">
+                <button type="button" id="ampm-am" aria-pressed="true">上午</button>
+                <button type="button" id="ampm-pm" aria-pressed="false">下午</button>
+              </div>
+              <select id="arrival-hour" aria-label="到达小时">
+                <option value="1">1点</option>
+                <option value="2">2点</option>
+                <option value="3">3点</option>
+                <option value="4">4点</option>
+                <option value="5">5点</option>
+                <option value="6">6点</option>
+                <option value="7">7点</option>
+                <option value="8">8点</option>
+                <option value="9">9点</option>
+                <option value="10" selected>10点</option>
+                <option value="11">11点</option>
+                <option value="12">12点</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <span class="field-label" id="run-label">连跑？</span>
+            <div class="seg seg-3" role="group" aria-labelledby="run-label">
+              <button type="button" id="run-yes" aria-pressed="false">连跑</button>
+              <button type="button" id="run-no" aria-pressed="true">不连跑</button>
+              <button type="button" id="run-unknown" aria-pressed="false">还不确定</button>
+            </div>
+          </div>
+
+          <div class="field" id="next-field">
+            <label for="next-date">下一趟几时出</label>
+            <div class="two-col">
+              <input type="date" id="next-date" aria-label="下一趟出发日期" />
+              <select id="next-hour" aria-label="下一趟出发小时"></select>
+            </div>
+            <p class="hint">自己填下一趟的日期和时间，不填就留空白。</p>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="preview-title">
+        <h2 class="section-title" id="preview-title"><span class="step">2</span>表格预览</h2>
+        <div class="paper">
+          <table class="report">
+            <caption>行程汇报表</caption>
+            <tbody>
+              <tr>
+                <th scope="row">方向</th>
+                <td id="cell-direction"></td>
+              </tr>
+              <tr>
+                <th scope="row">车头号码</th>
+                <td id="cell-truck"></td>
+              </tr>
+              <tr>
+                <th scope="row">柜子</th>
+                <td id="cell-container"></td>
+              </tr>
+              <tr>
+                <th scope="row">到达日期</th>
+                <td id="cell-arrival-date"></td>
+              </tr>
+              <tr>
+                <th scope="row">大概时间</th>
+                <td id="cell-time"></td>
+              </tr>
+              <tr>
+                <th scope="row">询问</th>
+                <td id="cell-ask"></td>
+              </tr>
+              <tr>
+                <th scope="row">下一趟</th>
+                <td id="cell-next"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="save-image">保存表格图片</button>
+          <button type="button" id="copy-text">一键复制文字</button>
+        </div>
+        <p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+        <div id="generated-wrap" hidden>
+          <img id="generated-img" alt="生成的行程汇报表图片" />
+          <p class="generated-hint">图片已生成，长按图片也可以保存或转发到微信。</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="text-title">
+        <h2 class="section-title" id="text-title"><span class="step">3</span>文字预览</h2>
+        <div class="text-preview" id="text-preview"></div>
+      </section>
+
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var state = {
+          direction: "CA_GA", // or "GA_CA"
+          ampm: "AM", // or "PM"
+          run: "NO" // "YES" 连跑 / "NO" 不连跑 / "UNKNOWN" 还不确定
+        };
+
+        var el = {
+          dirCaGa: document.getElementById("dir-ca-ga"),
+          dirGaCa: document.getElementById("dir-ga-ca"),
+          truck: document.getElementById("truck"),
+          container: document.getElementById("container"),
+          arrivalDate: document.getElementById("arrival-date"),
+          ampmAm: document.getElementById("ampm-am"),
+          ampmPm: document.getElementById("ampm-pm"),
+          arrivalHour: document.getElementById("arrival-hour"),
+          runYes: document.getElementById("run-yes"),
+          runNo: document.getElementById("run-no"),
+          runUnknown: document.getElementById("run-unknown"),
+          nextField: document.getElementById("next-field"),
+          nextDate: document.getElementById("next-date"),
+          nextHour: document.getElementById("next-hour"),
+          cellDirection: document.getElementById("cell-direction"),
+          cellTruck: document.getElementById("cell-truck"),
+          cellContainer: document.getElementById("cell-container"),
+          cellArrivalDate: document.getElementById("cell-arrival-date"),
+          cellTime: document.getElementById("cell-time"),
+          cellAsk: document.getElementById("cell-ask"),
+          cellNext: document.getElementById("cell-next"),
+          textPreview: document.getElementById("text-preview"),
+          saveImage: document.getElementById("save-image"),
+          copyText: document.getElementById("copy-text"),
+          toast: document.getElementById("toast"),
+          generatedWrap: document.getElementById("generated-wrap"),
+          generatedImg: document.getElementById("generated-img")
+        };
+
+        function pad2(n) { return (n < 10 ? "0" : "") + n; }
+
+        function toDateValue(d) {
+          return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+        }
+
+        // Parse "YYYY-MM-DD" without timezone shifting. Returns {y,m,d} or null.
+        function parseDateValue(v) {
+          if (!v) return null;
+          var parts = v.split("-");
+          if (parts.length !== 3) return null;
+          var y = parseInt(parts[0], 10);
+          var m = parseInt(parts[1], 10);
+          var d = parseInt(parts[2], 10);
+          if (!y || !m || !d) return null;
+          return { y: y, m: m, d: d };
+        }
+
+        function formatDateCN(p) {
+          if (!p) return "____月____号";
+          return p.m + "月" + p.d + "号";
+        }
+
+        // 0-23 -> 凌晨/上午/中午/下午/晚上 X点
+        function hourLabel24(h) {
+          h = parseInt(h, 10);
+          if (h === 0) return "午夜12点";
+          if (h < 6) return "凌晨" + h + "点";
+          if (h < 12) return "上午" + h + "点";
+          if (h === 12) return "中午12点";
+          if (h < 18) return "下午" + (h - 12) + "点";
+          return "晚上" + (h - 12) + "点";
+        }
+
+        function escapeHtml(s) {
+          return String(s)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+        }
+
+        function checkItem(checked, label) {
+          return '<span class="check-item"><span class="box">' +
+            (checked ? "☑" : "☐") + "</span> " + escapeHtml(label) + "</span>";
+        }
+
+        function values() {
+          return {
+            truck: el.truck.value.trim(),
+            container: el.container.value.trim(),
+            arrival: parseDateValue(el.arrivalDate.value),
+            arrivalHour: parseInt(el.arrivalHour.value, 10),
+            next: parseDateValue(el.nextDate.value),
+            nextHour: el.nextHour.value === "" ? null : parseInt(el.nextHour.value, 10)
+          };
+        }
+
+        // 下一趟不自动填: each driver fills in their own date/time, or leaves it blank.
+        function hasNextHour(v) {
+          return v.nextHour !== null && !isNaN(v.nextHour);
+        }
+
+        function nextComplete(v) {
+          return !!v.next && hasNextHour(v);
+        }
+
+        function nextDatePart(v) {
+          return v.next ? formatDateCN(v.next) : "____月____号";
+        }
+
+        function nextHourPart(v) {
+          return hasNextHour(v) ? hourLabel24(v.nextHour) : "____点";
+        }
+
+        function nextWhenLabel(v) {
+          return nextDatePart(v) + " " + nextHourPart(v);
+        }
+
+        function buildText(v) {
+          var outbound = state.direction === "CA_GA";
+          var p1 = (outbound ? "出程" : "回程") +
+            " 车头号码" + (v.truck || "____") +
+            " 挂 " + (v.container || "____") + "柜子";
+          var p2 = formatDateCN(v.arrival) +
+            "，大概" + (state.ampm === "AM" ? "上午" : "下午") + v.arrivalHour + "点" +
+            "到达 " + (outbound ? "GA" : "CA") + " 仓库";
+          var p3, p4;
+          if (state.run === "YES") {
+            p3 = "连跑";
+            p4 = "下一趟几时出？";
+          } else if (state.run === "NO") {
+            p3 = "不连跑";
+            p4 = (!v.next && !hasNextHour(v))
+              ? "下一趟几时出？"
+              : "下一趟" + nextDatePart(v) + nextHourPart(v) + "出";
+          } else {
+            p3 = "连跑？";
+            p4 = "下一趟几时出？";
+          }
+          return [p1, p2, p3, p4].join("\n\n");
+        }
+
+        function render() {
+          var v = values();
+          var outbound = state.direction === "CA_GA";
+
+          el.dirCaGa.setAttribute("aria-pressed", outbound ? "true" : "false");
+          el.dirGaCa.setAttribute("aria-pressed", outbound ? "false" : "true");
+          el.ampmAm.setAttribute("aria-pressed", state.ampm === "AM" ? "true" : "false");
+          el.ampmPm.setAttribute("aria-pressed", state.ampm === "PM" ? "true" : "false");
+          el.runYes.setAttribute("aria-pressed", state.run === "YES" ? "true" : "false");
+          el.runNo.setAttribute("aria-pressed", state.run === "NO" ? "true" : "false");
+          el.runUnknown.setAttribute("aria-pressed", state.run === "UNKNOWN" ? "true" : "false");
+          el.nextField.hidden = state.run !== "NO";
+
+          el.cellDirection.innerHTML =
+            checkItem(outbound, "CA → GA") + checkItem(!outbound, "GA → CA");
+          el.cellTruck.innerHTML = v.truck
+            ? escapeHtml(v.truck)
+            : '<span class="blank">____</span>';
+          el.cellContainer.innerHTML = v.container
+            ? escapeHtml(v.container)
+            : '<span class="blank">____</span>';
+          el.cellArrivalDate.innerHTML = v.arrival
+            ? escapeHtml(formatDateCN(v.arrival))
+            : '<span class="blank">____月____号</span>';
+          el.cellTime.innerHTML =
+            checkItem(state.ampm === "AM", "上午") +
+            checkItem(state.ampm === "PM", "下午") +
+            ' <span class="check-item">' + v.arrivalHour + "点</span>";
+          el.cellAsk.innerHTML = checkItem(state.run === "YES", "连跑？");
+          if (state.run === "NO" && (v.next || hasNextHour(v))) {
+            el.cellNext.innerHTML = checkItem(nextComplete(v), "下一趟几时出？") +
+              '<span class="next-when">' +
+              escapeHtml(nextWhenLabel(v)) +
+              "</span>";
+          } else {
+            el.cellNext.innerHTML = checkItem(false, "下一趟几时出？") +
+              '<span class="next-when blank">____月____号 ____点</span>';
+          }
+
+          el.textPreview.textContent = buildText(v);
+        }
+
+        /* ---- init ---- */
+        (function init() {
+          var i, opt;
+          opt = document.createElement("option");
+          opt.value = "";
+          opt.textContent = "选时间";
+          el.nextHour.appendChild(opt);
+          for (i = 0; i < 24; i++) {
+            opt = document.createElement("option");
+            opt.value = String(i);
+            opt.textContent = hourLabel24(i);
+            el.nextHour.appendChild(opt);
+          }
+          el.arrivalDate.value = toDateValue(new Date());
+          el.nextDate.value = "";
+          el.nextHour.value = "";
+          render();
+        })();
+
+        /* ---- events ---- */
+        el.dirCaGa.addEventListener("click", function () {
+          state.direction = "CA_GA";
+          render();
+        });
+        el.dirGaCa.addEventListener("click", function () {
+          state.direction = "GA_CA";
+          render();
+        });
+        el.ampmAm.addEventListener("click", function () { state.ampm = "AM"; render(); });
+        el.ampmPm.addEventListener("click", function () { state.ampm = "PM"; render(); });
+        el.runYes.addEventListener("click", function () { state.run = "YES"; render(); });
+        el.runNo.addEventListener("click", function () { state.run = "NO"; render(); });
+        el.runUnknown.addEventListener("click", function () { state.run = "UNKNOWN"; render(); });
+
+        el.truck.addEventListener("input", render);
+        el.container.addEventListener("input", render);
+        el.arrivalHour.addEventListener("change", render);
+        el.nextDate.addEventListener("change", render);
+        el.nextDate.addEventListener("input", render);
+        el.nextHour.addEventListener("change", render);
+
+        el.arrivalDate.addEventListener("change", render);
+        el.arrivalDate.addEventListener("input", render);
+
+        /* ---- toast ---- */
+        var toastTimer = null;
+        function showToast(msg) {
+          el.toast.textContent = msg;
+          el.toast.classList.add("show");
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            el.toast.classList.remove("show");
+          }, 2600);
+        }
+
+        /* ---- copy text ---- */
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.top = "0";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          return ok;
+        }
+
+        el.copyText.addEventListener("click", function () {
+          var text = buildText(values());
+          function done(ok) {
+            showToast(ok ? "已复制，去微信粘贴就行" : "复制没成功，长按下面文字手动复制");
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              function () { done(true); },
+              function () { done(fallbackCopy(text)); }
+            );
+          } else {
+            done(fallbackCopy(text));
+          }
+        });
+
+        /* ---- draw table image on canvas ---- */
+        function drawReportImage(v) {
+          var W = 1080;
+          var pad = 48;
+          var tableX = pad;
+          var tableW = W - pad * 2;
+          var labelW = 300;
+          var valueX = tableX + labelW;
+          var titleH = 150;
+          var rowH = 152;
+          var nextRowH = 228;
+          var rows = 7;
+          var tableH = rowH * (rows - 1) + nextRowH;
+          var H = pad + titleH + tableH + pad;
+
+          var canvas = document.createElement("canvas");
+          canvas.width = W;
+          canvas.height = H;
+          var ctx = canvas.getContext("2d");
+          var fontStack = '-apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif';
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#111820";
+          ctx.strokeStyle = "#111820";
+          ctx.textBaseline = "middle";
+
+          // Title
+          ctx.font = "800 76px " + fontStack;
+          ctx.textAlign = "center";
+          ctx.fillText("行程汇报表", W / 2, pad + titleH / 2 - 8);
+
+          var outbound = state.direction === "CA_GA";
+          var labels = ["方向", "车头号码", "柜子", "到达日期", "大概时间", "询问", "下一趟"];
+          var top = pad + titleH;
+
+          function rowTop(i) {
+            return top + rowH * i;
+          }
+
+          // Row backgrounds for label column + grid
+          ctx.lineWidth = 4;
+          var i, y, h;
+          for (i = 0; i < rows; i++) {
+            y = rowTop(i);
+            h = i === rows - 1 ? nextRowH : rowH;
+            ctx.fillStyle = "#f2f4f6";
+            ctx.fillRect(tableX, y, labelW, h);
+            ctx.strokeRect(tableX, y, labelW, h);
+            ctx.strokeRect(valueX, y, tableW - labelW, h);
+            ctx.fillStyle = "#111820";
+            ctx.font = "700 54px " + fontStack;
+            ctx.textAlign = "left";
+            ctx.fillText(labels[i], tableX + 34, y + h / 2 + 2);
+          }
+
+          var vx = valueX + 36;
+          ctx.font = "600 54px " + fontStack;
+
+          function drawCheckbox(x, cy, checked) {
+            var s = 46;
+            ctx.save();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "#111820";
+            ctx.strokeRect(x, cy - s / 2, s, s);
+            if (checked) {
+              ctx.lineWidth = 8;
+              ctx.lineCap = "round";
+              ctx.lineJoin = "round";
+              ctx.beginPath();
+              ctx.moveTo(x + 8, cy + 1);
+              ctx.lineTo(x + 19, cy + 14);
+              ctx.lineTo(x + 39, cy - 15);
+              ctx.stroke();
+            }
+            ctx.restore();
+            return x + s + 16;
+          }
+
+          function checkText(x, cy, checked, text) {
+            var tx = drawCheckbox(x, cy, checked);
+            ctx.fillStyle = "#111820";
+            ctx.textAlign = "left";
+            ctx.fillText(text, tx, cy + 2);
+            return tx + ctx.measureText(text).width;
+          }
+
+          // 方向
+          var cy0 = rowTop(0) + rowH / 2;
+          var endX = checkText(vx, cy0, outbound, "CA → GA");
+          checkText(endX + 44, cy0, !outbound, "GA → CA");
+
+          // 车头号码 / 柜子 / 到达日期
+          ctx.textAlign = "left";
+          ctx.fillStyle = "#111820";
+          ctx.fillText(v.truck || "____", vx, rowTop(1) + rowH / 2 + 2);
+          ctx.fillText(v.container || "____", vx, rowTop(2) + rowH / 2 + 2);
+          ctx.fillText(formatDateCN(v.arrival), vx, rowTop(3) + rowH / 2 + 2);
+
+          // 大概时间
+          var cy4 = rowTop(4) + rowH / 2;
+          endX = checkText(vx, cy4, state.ampm === "AM", "上午");
+          endX = checkText(endX + 40, cy4, state.ampm === "PM", "下午");
+          ctx.fillText(v.arrivalHour + "点", endX + 36, cy4 + 2);
+
+          // 询问
+          checkText(vx, rowTop(5) + rowH / 2, state.run === "YES", "连跑？");
+
+          // 下一趟 (two lines)
+          var nextTop = rowTop(6);
+          var nextFilled = state.run === "NO" && (v.next || hasNextHour(v));
+          checkText(vx, nextTop + 66, state.run === "NO" && nextComplete(v), "下一趟几时出？");
+          if (!nextFilled) ctx.fillStyle = "#8a949e";
+          ctx.fillText(
+            state.run === "NO" ? nextWhenLabel(v) : "____月____号 ____点",
+            vx, nextTop + 162
+          );
+          ctx.fillStyle = "#111820";
+
+          return canvas;
+        }
+
+        el.saveImage.addEventListener("click", function () {
+          var v = values();
+          var canvas = drawReportImage(v);
+          var filename = "行程汇报表-" + formatDateCN(v.arrival) + ".png";
+
+          function showGenerated(url) {
+            el.generatedImg.src = url;
+            el.generatedWrap.hidden = false;
+          }
+
+          if (canvas.toBlob) {
+            canvas.toBlob(function (blob) {
+              if (!blob) {
+                showGenerated(canvas.toDataURL("image/png"));
+                showToast("图片已生成，长按下面图片保存");
+                return;
+              }
+              var url = URL.createObjectURL(blob);
+              showGenerated(url);
+              var a = document.createElement("a");
+              a.href = url;
+              a.download = filename;
+              document.body.appendChild(a);
+              a.click();
+              document.body.removeChild(a);
+              showToast("图片已生成，长按下面图片也可保存转发");
+            }, "image/png");
+          } else {
+            var dataUrl = canvas.toDataURL("image/png");
+            showGenerated(dataUrl);
+            var a2 = document.createElement("a");
+            a2.href = dataUrl;
+            a2.download = filename;
+            document.body.appendChild(a2);
+            a2.click();
+            document.body.removeChild(a2);
+            showToast("图片已生成，长按下面图片也可保存转发");
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
