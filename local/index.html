@@ -263,6 +263,13 @@
   .miss.show{display:block}
   .sticky-inner.two{grid-template-columns:1fr 1fr}
   button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .go{grid-column:1/-1;background:var(--total-bg);border-radius:12px;padding:12px}
+  .go button{width:100%;min-height:54px;border:0;border-radius:11px;background:var(--navy);color:#fff;font-weight:700;font-size:18px;font-family:inherit;cursor:pointer}
+  .go p{margin:8px 0 0;font-size:14px;color:var(--sub)}
+  .go p[data-role="go"]{font-size:17px;font-weight:700;color:var(--ink);overflow-wrap:anywhere}
+  .row-btns button[hidden]{display:none}
+  .row-btns .done:nth-child(2){grid-column:auto}
+  .row-btns [hidden]+.done{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -426,7 +433,7 @@ function waitHint(r){
   var w = waitMin(r);
   if(w === null) return {t:"没等就不用填。前 3 小时免费，超出的自动算。", warn:false};
   var next = mins(r.tout) < mins(r.tin) ? "（到第二天）" : "";
-  return w > FREE_MIN ? {t:"共等 " + fmtDur(w) + next + "，超时 " + fmtDur(w - FREE_MIN) + "。记得在群里特别备注。", warn:true}
+  return w > FREE_MIN ? {t:"共等 " + fmtDur(w) + next + "，超时 " + fmtDur(w - FREE_MIN) + "。要在群里特别备注，点下面的「复制超时备注」。", warn:true}
                       : {t:"共等 " + fmtDur(w) + next + "，没超过 3 小时。", warn:false};
 }
 function mileHint(r){
@@ -578,10 +585,12 @@ function renderRows(){
       (!open ? "" : '<div class="row-body"><div class="lab">这个 stop 是提还是卸</div><div class="types" role="group" aria-label="提还是卸">' +
         TYPES.map(function(t){ return '<button type="button" data-type="' + t + '" aria-pressed="' + (r.type === t) + '">' + t + '</button>'; }).join("") + '</div>' +
       '<div class="grid">' +
-        field("货号 P/D #", "no", caps + 'placeholder="这个 stop 的货号"', r) +
+        field("货号 P/D #", "no", caps + 'placeholder="如 H/C8888"', r) +
         field("提卸地邮编", "zip", 'type="text" inputmode="numeric" maxlength="10" placeholder="如 91710"', r) +
         field("车头号", "truck", caps + 'placeholder="车头号码"', r) +
         field("柜子号", "trailer", caps + 'placeholder="柜子号码"', r) +
+        '<div class="go"><button type="button" data-act="go">复制出发汇报</button><p data-role="go"></p>' +
+          '<p>出发前拍照发群：柜子、牌照、迈数表、全部货单。结束后再拍一次柜子。</p></div>' +
         field("日期", "date", 'type="date"', r) +
         field("单程迈数 <em>（超35才填）</em>", "miles", 'type="text" inputmode="decimal" placeholder="没超不填"', r) +
         '<p class="note-line warn" data-role="mile"></p>' +
@@ -590,7 +599,7 @@ function renderRows(){
         '<p class="note-line" data-role="wait"></p>' +
         field("超时时长 <em>（自动算，要改就直接填）</em>", "ot", 'type="text"', r, "full") +
         field("备注 <em>（可空）</em>", "note", 'type="text" placeholder="如 送修车、对接、周末倒柜子"', r, "full") +
-      '</div><div class="row-btns"><button type="button" data-act="copy">复制发群</button><button type="button" class="done" data-act="toggle">填好了</button></div>' +
+      '</div><div class="row-btns"><button type="button" data-act="over" hidden>复制超时备注</button><button type="button" class="done" data-act="toggle">填好了</button></div>' +
       '<button type="button" class="row-del" data-act="del">删除这一条</button></div>') + '</div>';
   }).join("");
   refresh();
@@ -604,6 +613,8 @@ function refresh(){
     var w = c.querySelector('[data-role="wait"]'); if(!w) return;
     var h = waitHint(r), m = mileHint(r), me = c.querySelector('[data-role="mile"]');
     w.textContent = h.t; w.classList.toggle("warn", h.warn);
+    c.querySelector('[data-role="go"]').textContent = goLack(r).length ? "填好上面几项就能复制" : goText(r);
+    c.querySelector('[data-act="over"]').hidden = !overOf(r);
     me.textContent = m; me.hidden = !m;
     c.querySelector('[data-k="ot"]').placeholder = autoOver(r) || "没超时就空着";
   });
@@ -645,17 +656,22 @@ function switchPage(i){
 }
 
 /* ================= 复制发群 ================= */
-function rowText(r){
-  var a = [], over = overOf(r);
-  a.push([shortDate(r.date), r.type].filter(Boolean).join(" "));
-  if(r.truck || r.trailer) a.push([r.truck && "车头 " + r.truck, r.trailer && "柜子 " + r.trailer].filter(Boolean).join("，"));
-  if(r.no) a.push("货号 " + r.no);
-  if(r.zip) a.push("邮编 " + r.zip);
-  if(r.miles) a.push("单程 " + r.miles + " 迈");
-  if(waitText(r)) a.push("等时 " + waitText(r));
-  if(over) a.push("【超时】" + over);
-  if(r.note) a.push("备注：" + r.note);
-  return a.filter(Boolean).join("\n");
+/* 公司规定的出发格式：001挂888出发卸货H/C8888 */
+function goText(r){
+  var t = r.truck.trim(), c = r.trailer.trim();
+  return t + (c ? "挂" + c : "") + "出发" + r.type + r.no.trim();
+}
+function goLack(r){
+  var a = [];
+  if(!r.truck.trim()) a.push("车头号");
+  if(!r.trailer.trim() && r.type !== "空跑") a.push("柜子号");
+  if(!r.type) a.push("提还是卸");
+  if(!r.no.trim() && ["","提货","卸货","换柜"].indexOf(r.type) >= 0) a.push("货号");
+  return a;
+}
+function overText(r){
+  var t = r.truck.trim(), c = r.trailer.trim();
+  return t + (c ? "挂" + c : "") + " " + r.type + r.no.trim() + (waitText(r) ? "，等时" + waitText(r) : "") + "，超时" + overOf(r);
 }
 function copyText(t){
   function old(){
@@ -697,7 +713,11 @@ $("rows").addEventListener("click", function(e){
     changed(); return;
   }
   var act = b.dataset.act;
-  if(act === "copy") copyText(rowText(r));
+  if(act === "go"){
+    var lack = goLack(r);
+    if(lack.length) toast("还没填：" + lack.join("、")); else copyText(goText(r));
+  }
+  if(act === "over") copyText(overText(r));
   if(act === "toggle"){
     var opening = openRow !== r; openRow = opening ? r : null; redrawLater = false; renderRows(); saveState();
     var el = $("rows").children[state.rows.indexOf(r)];
