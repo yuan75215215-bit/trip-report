@@ -3341,10 +3341,10 @@ $(&quot;stickyExport&quot;).addEventListener(&quot;click&quot;, function(){
   var steps = null, title = &quot;把它放到手机主屏幕，记录更不容易丢&quot;, more = &quot;&quot;;
   if (/MicroMessenger/i.test(ua)) {
     title = &quot;请换成手机自己的浏览器打开&quot;;
-    steps = [&quot;点右上角的三个点&quot;, isIOS() ? &quot;选「在 Safari 中打开」&quot; : &quot;选「在浏览器打开」&quot;, &quot;以后都从那里打开，记录才在同一个地方&quot;];
+    steps = [&quot;点右上角的三个点&quot;, isIOS() ? &quot;第一排往左滑，点「用默认浏览器打开」&quot; : &quot;点带「浏览器打开」的那个&quot;, &quot;以后都从那里打开，记录才在同一个地方&quot;];
     more = &quot;在微信里填的，换了浏览器会看不到。&quot;;
   } else if (isIOS()) {
-    steps = [&quot;点 Safari 的分享按钮（方框带向上箭头）。看不到就先点地址栏旁边的菜单&quot;, &quot;往下找到「添加到主屏幕」，再点「添加」&quot;, &quot;以后都从主屏幕的图标打开&quot;];
+    steps = [&quot;点网址左边的三条横线，再点「共享」。有的手机是网址右边的三个点，或者最下面的方框箭头&quot;, &quot;点「查看更多」，找到「添加到主屏幕」，再点「添加」&quot;, &quot;以后都从主屏幕的图标打开&quot;];
     more = &quot;太久没打开这个网页，苹果可能会清掉存在 Safari 里的记录，放到主屏幕会安全很多。&quot;;
   } else if (/Android/i.test(ua)) {
     steps = [&quot;点浏览器右上角的三个点&quot;, &quot;选「添加到主屏幕」&quot;, &quot;以后都从主屏幕的图标打开&quot;];
