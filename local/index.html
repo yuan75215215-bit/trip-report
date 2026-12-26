@@ -577,6 +577,11 @@ function field(label, k, attrs, r, cls){
   return '<label class="f ' + (cls || "") + '"><span>' + label + '</span><input data-k="' + k + '" ' + attrs + ' autocomplete="off" value="' + xmlEsc(r[k]) + '"></label>';
 }
 function renderRows(){
+  /* 第一条直接给司机打开，后面的再手动添加；一直没填的那条，日期跟着今天走 */
+  if(!state.rows.length) state.rows.push(blankRow());
+  if(state.rows.length === 1 && isRowEmpty(state.rows[0]) && openRow !== state.rows[0]){
+    openRow = state.rows[0]; openRow.date = today();
+  }
   sortRows();
   $("rows").innerHTML = state.rows.map(function(r,i){
     var open = r === openRow, caps = 'type="text" autocapitalize="characters" ';
@@ -618,7 +623,7 @@ function refresh(){
     me.textContent = m; me.classList.toggle("warn", /不用填/.test(m));
     c.querySelector('[data-k="ot"]').placeholder = autoOver(r) || "没超时就空着";
   });
-  $("rowCount").textContent = n >= MAX_ROWS ? "这张满 25 行了，点下面「开新的一张」。" : "已记 " + n + " 条，一张最多 25 条。新的一条会带出上一条的车头号和柜子号。";
+  $("rowCount").textContent = n >= MAX_ROWS ? "这张满 25 行了，点下面「开新的一张」。" : "已记 " + state.rows.filter(function(r){ return !isRowEmpty(r); }).length + " 条，一张最多 25 条。新的一条会带出上一条的车头号和柜子号。";
   $("addRow").disabled = n >= MAX_ROWS;
   var bad = [];
   state.rows.filter(function(r){ return !isRowEmpty(r); }).forEach(function(r){
@@ -634,7 +639,7 @@ function refresh(){
   $("miss").classList.toggle("show", !!bad.length);
   $("pager").style.display = pages.length > 1 ? "" : "none";
   $("pageInfo").textContent = "第 " + (currentPage+1) + " 张 / 共 " + pages.length + " 张";
-  var ds = state.rows.map(function(r){ return r.date; }).filter(Boolean).sort();
+  var ds = printRows().map(function(r){ return r.date; }).filter(Boolean).sort();
   $("pageSub").textContent = ds.length ? shortDate(ds[0]) + " 到 " + shortDate(ds[ds.length-1]) : "还没有记录";
   $("prevPage").disabled = currentPage <= 0; $("nextPage").disabled = currentPage >= pages.length - 1;
   renderPreview();
@@ -719,6 +724,7 @@ $("rows").addEventListener("click", function(e){
   }
   if(act === "over") copyText(overText(r));
   if(act === "toggle"){
+    if(openRow === r && state.rows.length === 1 && isRowEmpty(r)){ toast("这一条还没填"); return; }
     var opening = openRow !== r; openRow = opening ? r : null; redrawLater = false; renderRows(); saveState();
     var el = $("rows").children[state.rows.indexOf(r)];
     if(el) el.scrollIntoView({block: opening ? "start" : "nearest"});
