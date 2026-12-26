@@ -391,8 +391,8 @@ function pad2(n){ return (n < 10 ? "0" : "") + n; }
 function today(){ var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
 function blankRow(){ var r = {}; ROW_KEYS.forEach(function(k){ r[k] = ""; }); return r; }
 function blankPage(driver){ return {driver: driver || "", start:"", end:"", memo:"", rows:[]}; }
-/* 日期、车头号、柜子号是自动带出来的，只有这些不算填过 */
-function isRowEmpty(r){ return !["type","no","zip","miles","tin","tout","ot","note"].some(function(k){ return String(r[k]).trim(); }); }
+/* 日期是自动带出来的，只有日期不算填过 */
+function isRowEmpty(r){ return !["truck","trailer","type","no","zip","miles","tin","tout","ot","note"].some(function(k){ return String(r[k]).trim(); }); }
 function isPageEmpty(p){ return !p.start && !p.end && !p.memo.trim() && p.rows.every(isRowEmpty); }
 function sanitizePage(p){
   p = p && typeof p === "object" ? p : {};
@@ -655,13 +655,15 @@ function refresh(){
     ni.placeholder = isOther(r) ? "如 去修理场拿配件，往返" : "这个 stop 有特别的事就写";
     c.querySelector('[data-k="ot"]').placeholder = autoOver(r) || "没超时就空着";
   });
-  $("rowCount").textContent = n >= MAX_ROWS ? "这张满 25 行了，点下面「开新的一张」。" : "已记 " + state.rows.filter(function(r){ return !isRowEmpty(r); }).length + " 条，一张最多 25 条。新的一条会带出上一条的车头号和柜子号。";
+  $("rowCount").textContent = n >= MAX_ROWS ? "这张满 25 行了，点下面「开新的一张」。" : "已记 " + state.rows.filter(function(r){ return !isRowEmpty(r); }).length + " 条，一张最多 25 条。车头号和柜子号每条都要自己填。";
   $("addRow").disabled = n >= MAX_ROWS;
   var bad = [];
   state.rows.filter(function(r){ return !isRowEmpty(r); }).forEach(function(r){
     var lack = [];
     if(!r.type) lack.push("提还是卸");
     if(!r.date) lack.push("日期");
+    if(!r.truck.trim()) lack.push("车头号");
+    if(!r.trailer.trim() && r.type !== "空跑" && !isOther(r)) lack.push("柜子号");
     if(isOther(r)){ if(!r.note.trim()) lack.push("做了什么"); }
     else {
     if(!r.no.trim() && ["","提货","卸货","换柜"].indexOf(r.type) >= 0) lack.push("货号");
@@ -770,9 +772,8 @@ $("rows").addEventListener("click", function(e){
 });
 $("addRow").addEventListener("click", function(){
   if(state.rows.length >= MAX_ROWS) return;
-  var r = blankRow(), last = openRow || state.rows[state.rows.length-1];
+  var r = blankRow(); // 车头和柜子常换，不带上一条的，免得忘了改
   r.date = today();
-  if(last){ r.truck = last.truck; r.trailer = last.trailer; }
   state.rows.push(r); openRow = r; hideExportImage(); renderRows(); saveState();
   $("rows").children[state.rows.indexOf(r)].scrollIntoView({block:"start"});
 });
