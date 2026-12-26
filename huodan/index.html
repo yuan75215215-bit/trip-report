@@ -250,6 +250,17 @@ function clean(ch,out,W,H,near1=()=>1){const n=W*H,g=new Float32Array(n),nc=ch.m
     {const wd=new Uint8Array(n),mean=new Float32Array(H),lx=new Int32Array(H).fill(1e6),rx=new Int32Array(H);for(let k=1;k<c.S.length;k++)if(T[k]>0&&c.S[k].x1-c.S[k].x0>W*.35)for(let y=c.S[k].y0;y<=c.S[k].y1;y++){mean[y]=T[k];lx[y]=Math.min(lx[y],c.S[k].x0);rx[y]=Math.max(rx[y],c.S[k].x1)}for(let i=0;i<n;i++)if(c.L[i]&&T[c.L[i]]>0&&c.S[c.L[i]].x1-c.S[c.L[i]].x0>W*.35)wd[i]=1;const f=close2(wd,W,H,130,0),f2=close2(f,W,H,0,24);for(let i=0;i<n;i++)if(f2[i]&&!gray[i]&&!bar[i]&&mean[(i/W)|0]&&i%W>=lx[(i/W)|0]&&i%W<=rx[(i/W)|0]){gray[i]=1;tone[i]=mean[(i/W)|0]}}
     // reach the box edges
     const d=bin(gray,W,H,2,2,1);for(let i=0;i<n;i++)if(d[i]&&!gray[i]&&gc[i]<.86&&!bar[i]){for(const o of[-2,2,-2*W,2*W,-2*W-2,2*W+2]){if(tone[i+o]>0&&gray[i+o]==1){tone[i]=tone[i+o];Bm[i]=1;break}}}for(let i=0;i<n;i++)if(Bm[i])gray[i]=2}
+  // 同一条黑带，右边褪了色的那截也还是黑带
+  {const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=bar[i]?1:0;const c=comps(m,W,H);const edge=c.S.map(b=>b&&(b.y0>H-50||b.y1<50||b.x0>W-50||b.x1<50)?1:0);for(let i=0;i<n;i++)if(edge[c.L[i]]){bar[i]=0;out[i]=1} // 贴着纸边的黑条是桌面或影子
+    c.S.forEach((b,j)=>{if(!b||edge[j]||b.x1-b.x0<W*.12||b.y1-b.y0<12||b.y1-b.y0>70)return;const x0=b.x0+((b.x1-b.x0)>>3);
+      for(const dir of[1,-1]){let x=x0,last=x0;for(;;){x+=dir;if(x<1||x>=W-1||Math.abs(x-last)>45)break;let k=0,q=0;for(let y=b.y0+2;y<=b.y1-2;y+=2){q++;const i=y*W+x;if(bar[i]||gray[i]&&gb[i]<.66)k++}if(k>.55*q)last=x}
+        for(let y=b.y0;y<=b.y1;y++)for(let x=Math.min(x0,last);x<=Math.max(x0,last);x++){const i=y*W+x;if(gray[i]){bar[i]=2;gray[i]=0;tone[i]=0}}}})}
+  // 贴着纸边的一小块灰是手指或者桌面，不是格子
+  {const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=gray[i]?1:0;const c=comps(m,W,H),ed=c.S.map(b=>b&&b.x1-b.x0<W*.3&&(b.x0<14||b.y0<14||b.x1>W-15||b.y1>H-15)?1:0);for(let i=0;i<n;i++)if(ed[c.L[i]]){gray[i]=0;tone[i]=0;out[i]=1}}
+  // 灰格子和褪了色的黑带连成一片时，按每一行的深浅分开
+  {const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=gray[i]?1:0;const c=comps(m,W,H);c.S.forEach((b,j)=>{if(!b||b.x1-b.x0<W*.1||b.y1-b.y0<30)return;const lv=[];for(let y=b.y0;y<=b.y1;y++){const v=[];for(let x=b.x0;x<=b.x1;x+=3)if(c.L[y*W+x]==j)v.push(gb[y*W+x]);v.sort((p,q)=>p-q);lv.push(v.length>(b.x1-b.x0)/6?v[(v.length*.35)|0]:9)}
+      const u=lv.filter(v=>v<9).sort((p,q)=>p-q);if(u.length<24)return;const top=u[(u.length*.75)|0];if(top>.8)return;let st=-1;for(let k=0;k<=lv.length;k++){const dk=k<lv.length&&lv[k]<top-.1;if(dk&&st<0)st=k;if(!dk&&st>=0){const h=k-st;if(h>=12&&h<=70){let xa=1e6,xb=0;for(let y=b.y0+st+3;y<b.y0+k-3;y++)for(let x=b.x0;x<=b.x1;x++)if(c.L[y*W+x]==j&&gb[y*W+x]<top-.08){if(x<xa)xa=x;if(x>xb)xb=x}
+          for(let y=b.y0+st-1;y<=Math.min(H-1,b.y0+k);y++)for(let x=xa;x<=xb;x++){const i=y*W+x;if(gray[i]){bar[i]=2;gray[i]=0;tone[i]=0}}}st=-1}}})}
   const gcs=blur(gc,W,H,5);
   // folds and creases, wider than any pen stroke
   let c2=blur(close(gs.a,gs.w,gs.h,5),gs.w,gs.h,2);c2=grow({a:c2,w:gs.w,h:gs.h},2,W,H);for(let i=0;i<n;i++)A[i]=g[i]<.62?1:0;const solid=bin(open2(A,W,H,7,7),W,H,18,18,1);
@@ -260,7 +271,8 @@ function clean(ch,out,W,H,near1=()=>1){const n=W*H,g=new Float32Array(n),nc=ch.m
   const es=shrink(box(e,W,H,1),W,H,4);let lo=ext(es.a,es.w,es.h,6,4,1);const ink=[];for(let i=0;i<lo.length;i+=3)if(lo[i]>.16)ink.push(lo[i]);ink.sort((a,b)=>a-b);
   const fl=Math.max(.24,Math.min(.45,.62*(ink[ink.length>>1]||.5))),weak=fl*.45;lo=grow({a:blur(lo,es.w,es.h,4),w:es.w,h:es.h},4,W,H);
   const p0=.25+Math.min(.12,noise*4),p1=.98,t=new Float32Array(n);
-  for(let i=0;i<n;i++){if(bar[i])t[i]=Math.max(0,Math.min(1,(g[i]-(bar[i]==2?.5:.37))/.3));else if(gray[i])t[i]=tone[i]*Math.max(0,Math.min(1,(g[i]/Math.max(.2,gcs[i])-.45)/.42));else t[i]=1-Math.max(0,Math.min(1,(d[i]/Math.max(fl,Math.min(.75,lo[i]))-p0)/(p1-p0)))}
+  const bk=new Float32Array(n);{const m=new Uint8Array(n);for(let i=0;i<n;i++)m[i]=bar[i]?1:0;const c=comps(m,W,H),v=c.S.map(()=>[]);for(let i=0;i<n;i+=5)if(m[i])v[c.L[i]].push(g[i]);const md=v.map(a=>{a.sort((x,y)=>x-y);return a.length?a[(a.length*.4)|0]:0});for(let i=0;i<n;i++)if(m[i])bk[i]=md[c.L[i]]}const gq=box(g,W,H,1);
+  for(let i=0;i<n;i++){if(bar[i]&&(bk[i]<.3||bk[i]>.58))t[i]=Math.max(0,Math.min(1,(g[i]-(bar[i]==2?.5:.37))/.3));else if(bar[i]){const b=bk[i],lo=Math.max(bar[i]==2?.5:.37,b+.35*(1-b));t[i]=Math.max(0,Math.min(1,((b>.22?.35*g[i]+.65*gq[i]:g[i])-lo)/Math.min(.3,.42*(1-b))))}else if(gray[i])t[i]=tone[i]*Math.max(0,Math.min(1,(g[i]/Math.max(.2,gcs[i])-.45)/.42));else t[i]=1-Math.max(0,Math.min(1,(d[i]/Math.max(fl,Math.min(.75,lo[i]))-p0)/(p1-p0)))}
   const raw=new Uint8Array(n),fin=new Float32Array(n),penAt=new Uint16Array(n);{const sk=new Uint8Array(n);for(let i=0;i<n;i++)sk[i]=bar[i]||gray[i]?1:0;evenLines(d,t,sk,W,H,near1,i=>raw[i]=1);const T=turn(t,W,H);evenLines(turn(d,W,H),T,turn(sk,W,H),H,W,(x,y)=>near1(y,x),i=>raw[(i%H)*W+((i/H)|0)]=1);t.set(turn(T,H,W))}
   // dust: only specks that stand far from any writing
   for(let i=0;i<n;i++)A[i]=t[i]<.93?1:0;const c=comps(A,W,H),mx=new Float32Array(c.S.length);for(let i=0;i<n;i++)if(c.L[i]&&d[i]>mx[c.L[i]])mx[c.L[i]]=d[i];
@@ -270,6 +282,28 @@ function clean(ch,out,W,H,near1=()=>1){const n=W*H,g=new Float32Array(n),nc=ch.m
     const dot=[];c.S.forEach((s,k)=>{if(!s||mx[k]<=fl*(s.n>=12?.7:1.2))return;if(s.n>=35&&s.y1-s.y0>=9&&mx[k]>fl*1.2)has[k]=1;else if(s.n>=6&&s.n<90&&dot.length<1500)dot.push(k)});
     for(const a of dot)for(const b of dot)if(a<b){const p=c.S[a],q=c.S[b],dx=Math.abs(p.x0+p.x1-q.x0-q.x1)/2,dy=Math.abs(p.y0+p.y1-q.y0-q.y1)/2;if(dx<=2&&dy<=12||dy<=2&&dx<=24)has[a]=has[b]=1}}
   const m=38,kill=c.S.map((s,k)=>{if(!s)return 0;const w=s.x1-s.x0,h=s.y1-s.y0;return s.n<(has[k]&&mx[k]>fl*1.2?3:6)||mx[k]<weak*.6||(!has[k]&&(s.n<90&&w<15&&h<15||mx[k]<weak*1.3))||s.x1<m||s.y1<26||s.x0>W-m||s.y0>H-m?1:0});for(let i=0;i<n;i++)if(kill[c.L[i]])t[i]=1;
+  // 纸面的小皱纹：又小又浅，比这张单子上的字浅得多，去掉
+  const wm=new Uint8Array(n),lev=new Float32Array(n),WM={on:0,black:.8,deep:.8};{const gs1=box(g,W,H,1),pk=new Float32Array(c.S.length);for(let i=0;i<n;i++)if(c.L[i]){const v=1-gs1[i];if(v>pk[c.L[i]])pk[c.L[i]]=v}
+    const v=[];c.S.forEach((q,k)=>{if(q&&!kill[k]&&q.n>60&&q.y1-q.y0>9&&q.y1-q.y0<60&&q.x1-q.x0<70)v.push(pk[k])});v.sort((a,b)=>a-b);const inkL=v.length>40?v[v.length>>1]:0,faint=Math.min(.2,.42*inkL);{const w2=c.S.map((q,k)=>q&&q.n>40&&q.y1-q.y0>7&&q.y1-q.y0<60&&q.x1-q.x0<90&&pk[k]>faint*1.4?1:0),B2=new Uint8Array(n),by=new Uint8Array(c.S.length);for(let i=0;i<n;i++)B2[i]=w2[c.L[i]]||0;const nb=bin(B2,W,H,9,5,1);for(let i=0;i<n;i++)if(nb[i])by[c.L[i]]=1;
+      const sp=c.S.map((q,k)=>q&&q.n<110&&q.x1-q.x0<24&&q.y1-q.y0<24&&pk[k]<(by[k]?.5:1)*faint?1:0);for(let i=0;i<n;i++)if(sp[c.L[i]])t[i]=1}
+    // 印在底下的浅灰大字（水印）：保留原来的浅灰，不描成黑的
+    const d0=new Float32Array(n);for(let i=0;i<n;i++)d0[i]=1-gs1[i]/Math.max(.55,Math.min(1,c2[i]));WM.ink=inkL||.5;{const v=[];for(let i=0;i<n;i+=3)if(d0[i]>.3&&c.L[i]&&raw[i]!=1)v.push(d0[i]);v.sort((a,b)=>a-b);if(v.length>300)WM.black=Math.max(.6,Math.min(.95,v[(v.length*.97)|0]));WM.deep=WM.black;if(inkL)WM.black=Math.max(.3,Math.min(WM.black,1.3*inkL))}const hiL=Math.min(.4,.66*inkL),A2=new Uint8Array(n);
+    if(inkL>.3){for(let i=0;i<n;i++)A2[i]=d0[i]>.12&&d0[i]<hiL&&!bar[i]&&!gray[i]&&raw[i]!=1?1:0;const sd=open2(A2,W,H,2,3),k=comps(sd,W,H),big=k.S.map(q=>q&&q.y1-q.y0>=18&&q.n>110?1:0);for(let i=0;i<n;i++)A2[i]=big[k.L[i]]||0;
+      const grp=bin(A2,W,H,75,9,1),k2=comps(grp,W,H),cnt=new Int32Array(k2.S.length),lv=k2.S.map(()=>[]);let y0=k2.S.map(()=>1e6),y1=k2.S.map(()=>0);const x0=k2.S.map(()=>1e6),x1=k2.S.map(()=>0);for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++)if(A2[i]){const q=k2.L[i];cnt[q]++;if(!(i%7))lv[q].push(d0[i]);if(y<y0[q])y0[q]=y;if(y>y1[q])y1[q]=y;if(x<x0[q])x0[q]=x;if(x>x1[q])x1[q]=x}
+      const ok=k2.S.map((q,j)=>q&&cnt[j]>900&&q.x1-q.x0>170&&y1[j]-y0[j]>=30?1:0),al=[];ok.forEach((o,j)=>{if(o)al.push(...lv[j])});
+      if(al.length){al.sort((a,b)=>a-b);const L=al[al.length>>1];WM.on=1;const cut=Math.max(L*1.3,(L+inkL)/2);const ink=ext(d0,W,H,4,4,1),L0=L*.48,L1=L*.27;
+        // 表格线从水印上穿过去，线还是黑的
+        for(let i=0;i<n;i++)A2[i]=d0[i]>.17?1:0;const lh=open2(bin(A2,W,H,3,1,1),W,H,150,0),lv2=open2(bin(A2,W,H,1,3,1),W,H,0,42);
+        const lm=new Uint8Array(n),ink3=ext(d0,W,H,3,3,1);ok.forEach((o,j)=>{if(!o)return;for(let y=Math.max(0,y0[j]-16);y<=Math.min(H-1,y1[j]+16);y++)for(let x=Math.max(0,x0[j]-340);x<=Math.min(W-1,x1[j]+340);x++){const i=y*W+x;if(d0[i]>.55*L&&ink3[i]<cut&&!lh[i]&&!lv2[i])lm[i]=x<x0[j]-10||x>x1[j]+10?2:1}});
+        {const k3=comps(close2(lm,W,H,1,7),W,H),keep=k3.S.map(q=>q&&q.n>12?1:0),out=new Uint8Array(k3.S.length),fat=new Int32Array(k3.S.length),o3=open2(lm,W,H,1,1);for(let i=0;i<n;i++)if(o3[i])fat[k3.L[i]]++;for(let i=0;i<n;i++)if(lm[i]==2)out[k3.L[i]]=1;k3.S.forEach((q,j)=>{if(q&&out[j]&&(q.y1-q.y0<14||fat[j]<70))keep[j]=0});for(let i=0;i<n;i++)lm[i]=lm[i]&&keep[k3.L[i]]?1:0}const nearWm=bin(lm,W,H,6,6,1);
+        ok.forEach((o,j)=>{if(!o)return;for(let y=Math.max(0,y0[j]-16);y<=Math.min(H-1,y1[j]+16);y++)for(let x=Math.max(0,x0[j]-340);x<=Math.min(W-1,x1[j]+340);x++){const i=y*W+x;if(bar[i]||gray[i])continue;if(!nearWm[i])continue;lev[i]=L;if(lh[i]||lv2[i]){wm[i]=2;continue}wm[i]=1;if(ink[i]<cut&&raw[i]!=1)t[i]=1-L/WM.black*Math.max(0,Math.min(1,(d0[i]-L0)/L1))}})}}}
+  // 又窄又长的浅灰横条（表头底色）：上面的字先横着抹掉，剩下一条匀匀的灰
+  {const gs9=box(g,W,H,1),gh=ext(ext(gs9,W,H,16,0,1),W,H,16,0,0),q=new Uint8Array(n);for(let i=0;i<n;i++)q[i]=gh[i]>.5&&gh[i]<.955&&!bar[i]&&!gray[i]&&!wm[i]?1:0;const op=open2(q,W,H,60,4),k=comps(op,W,H);
+    k.S.forEach((b,j)=>{if(!b)return;const w=b.x1-b.x0+1,h=b.y1-b.y0+1;if(w<W*.27||h<10||h>40||b.n<.8*w*h)return;const mid=[],up=[],dn=[],cy=(b.y0+b.y1)>>1;let flat=0;for(let x=b.x0+4;x<b.x1-4;x+=3){mid.push(gh[cy*W+x]);if(gs9[cy*W+x]>gh[cy*W+x]-.06)flat++;for(const[a,y]of[[up,b.y0-9],[up,b.y0-13],[dn,b.y1+9],[dn,b.y1+13]])if(y>=0&&y<H)a.push(gh[y*W+x])}
+      const md=a=>{a.sort((x,y)=>x-y);return a[a.length>>1]||0},M=md(mid),U=md(up),D=md(dn);if(U-M<.045||D-M<.045||Math.min(U,D)<.9||flat<.55*mid.length||mid[(mid.length*.9)|0]-mid[(mid.length*.1)|0]>.2)return;const L=1-M/((U+D)/2);WM.on=1;
+      const half=(M+(U+D)/2)/2,rowM=y=>{let s=0,c=0;for(let x=b.x0+20;x<b.x1-20;x+=4){s+=gs9[y*W+x];c++}return s/c},edge=(y,dir)=>{let by=y,bv=rowM(y);for(let k=-3;k<=6;k++){const v=rowM(y+k*dir);if(v<bv-.02){bv=v;by=y+k*dir}}return by},Y0=edge(b.y0,1),Y1=edge(b.y1,-1);
+      const colV=x=>(gs9[(cy-3)*W+x]+gs9[cy*W+x]+gs9[(cy+3)*W+x])/3;let xa=Math.max(1,b.x0-2),xb=Math.min(W-2,b.x1+2);while(xa<xb&&colV(xa)>half)xa++;while(xb>xa&&colV(xb)>half)xb--;{const near=(x,lo,hi)=>{let bx=-1,bv=M-.04;for(let u=Math.max(1,x+lo);u<=Math.min(W-2,x+hi);u++){const v=colV(u);if(v<bv){bv=v;bx=u}}return bx<0?x:bx};xa=near(xa,-4,26);xb=near(xb,-26,4)}
+      for(let y=Y0;y<=Y1;y++)for(let x=xa;x<=xb;x++){const i=y*W+x;if(bar[i]||gray[i])continue;wm[i]=3;lev[i]=L;t[i]=Math.min(t[i],1-L/WM.black)}})}
   // table top / floor showing at the rim
   const lum=new Float32Array(n);for(let i=0;i<n;i++)lum[i]=(ch[0][i]+ch[1][i]+ch[2][i])/3;const ls=shrink(lum,W,H,4),med=pct(ls.a,.6),rim=new Uint8Array(ls.w*ls.h),st=[],lim=Math.round(ls.w*.055);
   {const pb=blur(ls.a,ls.w,ls.h,1),w=ls.w,h=ls.h,pp=blur(close(ls.a,w,h,17),w,h,3),ref=(x,y)=>Math.min(med,Math.max(.3*med,pp[Math.max(lim,Math.min(h-1-lim,y))*w+Math.max(lim,Math.min(w-1-lim,x))])),ok=(x,y)=>x>=0&&y>=0&&x<w&&y<h&&(x<lim||y<lim||x>=w-lim||y>=h-lim)&&!rim[y*w+x]&&(pb[y*w+x]<.62*ref(x,y)||x==0||y==0||x==w-1||y==h-1);
@@ -287,14 +321,15 @@ function clean(ch,out,W,H,near1=()=>1){const n=W*H,g=new Float32Array(n),nc=ch.m
   for(let i=0;i<n;i++)A[i]=cb[i]>.17&&cb[i]>.42*(1-g[i])&&!bar[i]&&!gray[i]&&!solid[i]?1:0;const cs=comps(bin(A,W,H,14,14,1),W,H),cn=new Int32Array(cs.S.length);for(let i=0;i<n;i++)if(A[i])cn[cs.L[i]]++;
   const hue=cs.S.map(()=>[0,0,0,0]);for(let i=0;i<n;i++)if(A[i]){const q=hue[cs.L[i]],mn=Math.min(nc[0][i],nc[1][i],nc[2][i]),w=col[i];for(let c=0;c<3;c++)q[c]+=(nc[c][i]-mn);q[3]+=w}
   const pen=hue.map((q,k)=>{if(cn[k]<450||q[3]/cn[k]<.26)return null;const m=Math.max(q[0],q[1],q[2]),lo=Math.min(q[0],q[1],q[2]),gr=(q[1]-lo)/(m-lo+1e-6);if(m==q[1]||m==q[0]&&gr>.38||m==q[2]&&gr>.75)return null;return[0,1,2].map(c=>25+180*(q[c]-lo)/(m-lo+1e-6))});
-  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){let v=t[i];const o=i*4;if(om[i]||rm[((y/4)|0)*ls.w+((x/4)|0)])v=1;v=v>.97?1:v;fin[i]=v;if(om[i]||rm[((y/4)|0)*ls.w+((x/4)|0)])raw[i]=9;else if(bar[i])raw[i]=2;else if(gray[i])raw[i]=3;else if(v==1)raw[i]=0;const p=v<1&&pen[cs.L[i]];
+  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){let v=t[i];const o=i*4;if(om[i]||rm[((y/4)|0)*ls.w+((x/4)|0)])v=1;v=v>.97?1:v;fin[i]=v;if(om[i]||rm[((y/4)|0)*ls.w+((x/4)|0)])raw[i]=9;else if(bar[i])raw[i]=2;else if(gray[i])raw[i]=3;else if(wm[i]){if(raw[i]!=1)raw[i]=wm[i]+3}else if(v==1)raw[i]=0;const p=v<1&&pen[cs.L[i]];
     if(p&&cb[i]>.05&&cb[i]>.17*(1-g[i])){penAt[i]=cs.L[i];px[o]=255-(1-v)*(255-p[0]);px[o+1]=255-(1-v)*(255-p[1]);px[o+2]=255-(1-v)*(255-p[2])}else px[o]=px[o+1]=px[o+2]=v*255;px[o+3]=255}
-  return{px,noise,fl,fin,raw,penAt,pen}}
+  return{px,noise,fl,fin,raw,penAt,pen,WM,lev,tone}}
 // ---------- redraw the strokes, larger and even ----------
 // 只重描上一步认定是墨的地方：笔画按旁边的浓淡取中线，深的浅的都变成一样黑
+const MASS=1.12,THIN=1.1,RIDGE=.15;
 async function redraw(im,M,h,W,H,B,say,near1){const K=1.5,W2=Math.round(W*K),H2=Math.round(H*K),px=new Uint8ClampedArray(W2*H2*4).fill(255),g=im.g,iw=im.w,X=im.w-3,Y=im.h-3,PAD=36,ST=300;
   const pp=(()=>{const a=warpGray(im,M,h,W,H),s=shrink(a,W,H,4);s.a=blur(close(s.a,s.w,s.h,17),s.w,s.h,7);return s})();
-  const ink=new Uint8Array(W*H);for(let i=0;i<ink.length;i++)ink[i]=B.fin[i]<.9?1:0;const ok=bin(ink,W,H,2,2,1);if(near1(W/2,H/2)<.95){const m=bin(ink,W,H,4,4,1);for(let i=0;i<ok.length;i++)if(m[i])ok[i]=1}for(let i=0;i<ok.length;i++)if(B.raw[i]==2||B.raw[i]==3)ok[i]=1;else if(B.raw[i]==9)ok[i]=2;
+  const ink=new Uint8Array(W*H);for(let i=0;i<ink.length;i++)ink[i]=B.fin[i]<.9?1:0;const ok=bin(ink,W,H,2,2,1);if(near1(W/2,H/2)<.95){const m=bin(ink,W,H,4,4,1);for(let i=0;i<ok.length;i++)if(m[i])ok[i]=1}for(let i=0;i<ok.length;i++)if(B.raw[i]==2||B.raw[i]==3)ok[i]=1;else if(B.raw[i]==9)ok[i]=2;else if(B.raw[i]>3&&B.raw[i]<7)ok[i]=1;
   const lerp=(a,x,y)=>{x=x<0?0:x>W-1.001?W-1.001:x;y=y<0?0:y>H-1.001?H-1.001:y;const i=x|0,j=y|0,u=x-i,v=y-j,q=j*W+i;return(a[q]*(1-u)+a[q+1]*u)*(1-v)+(a[q+W]*(1-u)+a[q+W+1]*u)*v};
   const pap=(x,y)=>{const u=Math.max(0,Math.min(pp.w-1.001,(x+.5)/4-.5)),v=Math.max(0,Math.min(pp.h-1.001,(y+.5)/4-.5)),i=u|0,j=v|0,a=u-i,b=v-j,q=j*pp.w+i;return(pp.a[q]*(1-a)+pp.a[q+1]*a)*(1-b)+(pp.a[q+pp.w]*(1-a)+pp.a[q+pp.w+1]*a)*b};
   for(let y0=0;y0<H2;y0+=ST){say(.86+.13*y0/H2,'正在描清楚字');await tick();const a0=Math.max(0,y0-PAD),a1=Math.min(H2,y0+ST+PAD),n=a1-a0;let d=new Float32Array(W2*n);
@@ -302,11 +337,22 @@ async function redraw(im,M,h,W,H,B,say,near1){const K=1.5,W2=Math.round(W*K),H2=
       const ia=x|0,ja=y|0,e=x-ia,f=y-ja,c0=e*(-.5+e*(1-.5*e)),c1=1+e*e*(-2.5+1.5*e),c2=e*(.5+e*(2-1.5*e)),c3=e*e*(-.5+.5*e),r0=f*(-.5+f*(1-.5*f)),r1=1+f*f*(-2.5+1.5*f),r2=f*(.5+f*(2-1.5*f)),r3=f*f*(-.5+.5*f);
       let p=(ja-1)*iw+ia-1,s=r0*(g[p]*c0+g[p+1]*c1+g[p+2]*c2+g[p+3]*c3);p+=iw;s+=r1*(g[p]*c0+g[p+1]*c1+g[p+2]*c2+g[p+3]*c3);p+=iw;s+=r2*(g[p]*c0+g[p+1]*c1+g[p+2]*c2+g[p+3]*c3);p+=iw;s+=r3*(g[p]*c0+g[p+1]*c1+g[p+2]*c2+g[p+3]*c3);
       d[j*W2+i]=Math.max(0,Math.min(1,1-s/Math.max(1,pap(pxx,py))))}}
+    const dr=d;// 没锐化过的深浅，用来算墨量
     // 1-2-1 twice ~ sigma 1
     d=box(d,W2,n,1);const sm=box(d,W2,n,3),d1=box(d,W2,n,1),dn=new Float32Array(d.length);{const w=blur(d,W2,n,4.5);for(let i=0;i<d.length;i++)dn[i]=Math.max(0,Math.min(2,d[i]+3.5*(d[i]-w[i])))}const big=blur(ext(dn,W2,n,14,14,1),W2,n,9),dw=blur(d,W2,n,3.5),ds=d.map((v,i)=>Math.max(0,v+.7*(v-dw[i]))),bs=blur(ext(ds,W2,n,14,14,1),W2,n,9);{const w=blur(d,W2,n,2.6);for(let i=0;i<d.length;i++)d[i]=Math.max(0,Math.min(1.2,d[i]+1.6*(d[i]-w[i])))}
-    const hi=blur(ext(d,W2,n,8,8,1),W2,n,6),lw=blur(ext(d,W2,n,8,8,0),W2,n,6);const s3=shrink(d1,W2,n,3),lo6=ext(s3.a,s3.w,s3.h,2,2,0),lo14=ext(s3.a,s3.w,s3.h,5,5,0),hi14=ext(s3.a,s3.w,s3.h,5,5,1),core=bin(open2(Uint8Array.from(lo6,(v,i)=>v>.34&&hi14[i]-lo14[i]<.27?1:0),s3.w,s3.h,4,4),s3.w,s3.h,5,5,1);
-    for(let y=y0;y<Math.min(H2,y0+ST);y++){const j=y-a0,py=(y+.5)/K-.5,ny=Math.max(0,Math.min(H-1,Math.round(py)))*W;for(let i=0,o=y*W2*4;i<W2;i++,o+=4){const pxx=(i+.5)/K-.5,q=ny+Math.max(0,Math.min(W-1,Math.round(pxx)));if(ok[q]==2)continue;const p0=j*W2+i,k=B.raw[q],g3=((j/3)|0)*s3.w+((i/3)|0),full=core[g3]&&sm[p0]>.34&&d1[p0]>hi14[g3]-.22;let v;if(!ok[q]&&!full)continue;
-      const f1=1-lerp(B.fin,pxx,py);if(k==2)v=f1;else if(full)v=.7;else if(k==3)v=sm[p0]<.5*hi14[g3]?0:sm[p0]>.34?.7:f1;else{const p=p0,c=hi[p]-lw[p],cc=Math.max(c,.09);v=Math.max(0,Math.min(1,(d[p]-Math.min(lw[p]+.43*cc,.42))/cc*3.6+.5))*Math.max(0,Math.min(1,(Math.max(c,hi[p]-.35)-.06)/.05));const s=near1(pxx,py),lo=Math.max(0,Math.min(1,(.95-s)/.3));if(lo>0){/* 照片不够细：保留照片原来的深浅，只把纸变白，不硬切，笔画才不会断 */const e=Math.max(0,Math.min(1,(ds[p]/Math.max(.26,bs[p])-.2)/.6));v+=(e-v)*lo}if(k==1)v=Math.max(v,1-lerp(B.fin,pxx,py))}
+    let has4=0,has3=0;for(let y=Math.floor(a0/K)*W,e=Math.min(H,Math.ceil(a1/K))*W;y<e;y+=3)if(B.raw[y]==3){has3=1;break}if(B.WM.on)for(let y=Math.floor(a0/K)*W,e=Math.min(H,Math.ceil(a1/K))*W;y<e;y+=3)if(B.raw[y]>3&&B.raw[y]<7){has4=1;break}const mx1=has4?ext(d1,W2,n,7,7,1):null;const hi=blur(ext(d,W2,n,8,8,1),W2,n,6),lw=blur(ext(d,W2,n,8,8,0),W2,n,6);const s3=shrink(d1,W2,n,3),lo6=ext(s3.a,s3.w,s3.h,2,2,0),lo14=ext(s3.a,s3.w,s3.h,5,5,0),hi14=ext(s3.a,s3.w,s3.h,5,5,1),core=bin(open2(Uint8Array.from(lo6,(v,i)=>v>.34&&hi14[i]-lo14[i]<.27?1:0),s3.w,s3.h,4,4),s3.w,s3.h,5,5,1);
+    // 一笔不管拍得多虚，横着加起来的墨量不变。先照原来的办法描，再按墨量把粗细调回原件的样子
+    flat=(p,q)=>{const D=Math.min(.95,1.1-B.tone[q]);if(sm[p]<.42*D&&d1[p]<.4*D)return 0;const b=Math.abs(sm[p]-D)<.16?D:sm[p],k=Math.max(0,Math.min(1,(d1[p]-b-.2)/.14))*Math.max(0,Math.min(1,(sm[p]-b-.04)/.05));return Math.max(Math.min(1,b/B.WM.deep),k)},rimAt=q=>{const x=q%W,y=(q/W)|0;return x<45||y<45||x>W-46||y>H-46},real=p=>Math.max(0,Math.min(1,(d1[p]/B.WM.black-.12)/.76)),N=W2*n,qi=new Int32Array(N),V=new Float32Array(N),X0=new Float32Array(N).fill(-9),E0=new Float32Array(N),LO=new Float32Array(N),F0=new Float32Array(N),LN=new Uint8Array(N),FL=new Float32Array(N),kind=new Uint8Array(N);
+    for(let j=0;j<n;j++){const py=(a0+j+.5)/K-.5,ny=Math.max(0,Math.min(H-1,Math.round(py)))*W;for(let i=0;i<W2;i++){const pxx=(i+.5)/K-.5,q=ny+Math.max(0,Math.min(W-1,Math.round(pxx))),p=j*W2+i;qi[p]=q;if(ok[q]==2)continue;const k=B.raw[q],g3=((j/3)|0)*s3.w+((i/3)|0),full=core[g3]&&sm[p]>.34&&d1[p]>hi14[g3]-.22;if(!ok[q]&&(!full||rimAt(q)))continue;
+      const f1=1-lerp(B.fin,pxx,py);if(k==2){kind[p]=1;V[p]=f1}else if(full&&k<3){kind[p]=1;V[p]=real(p)}else if(k==3){kind[p]=1;V[p]=flat(p,q)}
+      else if(k==4){kind[p]=3;const L=B.lev[q],m=mx1[p],T=L*Math.max(0,Math.min(1,(d1[p]/L-.48)/.27)),cut=k==5?L*1.2:Math.max(L*1.3,(L+B.WM.ink)/2);V[p]=Math.max(T/B.WM.black,m<cut?0:Math.max(0,Math.min(1,(d1[p]-(.5*m+.32*L))/(.28*m)+.5)))}
+      else{kind[p]=2;if(k==5||k==1)LN[p]=1;let g6=1;if(k==6){FL[p]=B.lev[q]/B.WM.black;g6=Math.max(0,Math.min(1,(d1[p]-B.lev[q]-.08)/.06))}const c=hi[p]-lw[p],cc=Math.max(c,.09);X0[p]=(d[p]-Math.min(lw[p]+.43*cc,.42))/cc;F0[p]=g6*Math.max(0,Math.min(1,(Math.max(c,hi[p]-.35)-.06)/.05));const s=near1(pxx,py);LO[p]=Math.max(0,Math.min(1,(.95-s)/.3));E0[p]=ds[p]/Math.max(.26,bs[p]);if(k==1)kind[p]=4,V[p]=f1}}}
+    const line=V.slice(),thin=new Float32Array(N),core2=new Float32Array(N);const list=[];for(let p=0;p<N;p++)if(kind[p]==2||kind[p]==4)list.push(p);const idx=Int32Array.from(list),calc=()=>{for(let z=0;z<idx.length;z++){const p=idx[z],k=kind[p];const u=thin[p];let v=Math.max(0,Math.min(1,X0[p]*3.6+.5-u))*F0[p];if(LO[p]>0){const e=Math.max(0,Math.min(1,(E0[p]-.2-.16*u)/.6));v+=(e-v)*LO[p]}if(k==4){const w=Math.min(.7,u);v=Math.max(v,Math.max(0,Math.min(1,line[p]*(1+w)-w)))}if(FL[p])v*=F0[p]>.02||k==4?1:0;v=Math.max(v,core2[p],FL[p]);V[p]=v}};calc();
+    {const DIR=[3,3*W2,2*W2+2,2*W2-2],ALONG=[2*W2,2,W2-1,W2+1];for(let p=4*W2+4;p<N-4*W2-4;p++)if(kind[p]==2||kind[p]==4){const v=d1[p];if(v<.09)continue;let b=0,al=1;for(let z=0;z<4;z++){const o=DIR[z],e=v-Math.max(d1[p-o],d1[p+o]);if(e>b){b=e;al=ALONG[z]}}
+        b=b/v;const va=Math.min(Math.max(d1[p-al],d1[p-2*al]),Math.max(d1[p+al],d1[p+2*al]));if(LN[p]){if(b>.08)b=Math.max(b,RIDGE+.12)}else if(v<.9*va)b*=Math.max(0,(v/va-.8)*10);const seen=Math.max(X0[p]*3.6+.5,(E0[p]-.2)/.6*LO[p]);core2[p]=Math.max(0,Math.min(1,(b-RIDGE)/.12))*Math.max(0,Math.min(1,Math.max(seen*1.6,(v-.13)/.07)))*(FL[p]?Math.max(0,Math.min(1,(v-FL[p]*B.WM.black-.08)/.06)):1)}const sm2=box(core2,W2,n,1);for(let z=0;z<idx.length;z++){const p=idx[z],c=Math.max(0,Math.min(1,(sm2[p]-.3)/.4));core2[p]=LN[p]?c:Math.min(V[p],c)}calc()}
+    {const on=new Float32Array(N),I=new Float32Array(N),P=new Float32Array(N),Z=new Float32Array(N);for(let p=0;p<N;p++)on[p]=kind[p]?1:0;const od=bin(on,W2,n,3,3,1),bx=a=>box(box(a,W2,n,9),W2,n,9);for(let p=0;p<N;p++){P[p]=od[p]?0:dr[p];Z[p]=od[p]?0:1}const p1=box(P,W2,n,22),z1=box(Z,W2,n,22);for(let p=0;p<N;p++)I[p]=od[p]?Math.max(-.05,dr[p]-(z1[p]>.03?Math.min(.045,p1[p]/z1[p]):.02)):0;
+      const want=bx(I),nb=B.WM.black;for(let it=0;it<3;it++){const have=bx(V);for(let p=0;p<N;p++){if(!od[p])continue;const w=want[p]/nb;if(w<.004)continue;const g2=have[p]/w-MASS;thin[p]=Math.max(-.2,Math.min(THIN*(1-.65*LO[p]),thin[p]+g2*1.6))}if(it<2)calc()}calc()}
+    for(let y=y0;y<Math.min(H2,y0+ST);y++){const j=y-a0;for(let i=0,o=y*W2*4;i<W2;i++,o+=4){const p=j*W2+i,q=qi[p],v=V[p];
       if(v<.03)continue;let pen=null;for(const t of[0,1,-1,W,-W]){const m=B.penAt[q+t];if(m){pen=B.pen[m];break}}
       if(pen){px[o]=255-v*(255-pen[0]);px[o+1]=255-v*(255-pen[1]);px[o+2]=255-v*(255-pen[2])}else px[o]=px[o+1]=px[o+2]=255-v*255}}}
   return{W:W2,H:H2,px}}
@@ -352,8 +398,19 @@ async function load(file){if(!file)return;show(3);$('say').textContent='正在�
   const id=++photo;touched=false;$('say').textContent='正在找纸的四个角';await new Promise(r=>setTimeout(r,30));
   const more=Helper.send(c,id),f=Scan.findCorners(im);q=f.q;sure=f.sure;
   if(more){const slow=Symbol(),p=more(q),first=await Promise.race([p,new Promise(r=>setTimeout(r,Helper.warm()?3500:250,slow))]);if(id!=photo)return;
-    if(first!==slow)settle(f,first);else p.then(m=>{if(id==photo&&at==2&&!touched&&drag<0&&settle(f,m)){lines();tips()}})}
-  show(2);paint();tips()}
+    if(first!==slow){settle(f,first);fills()}else p.then(m=>{if(id==photo&&at==2&&!touched&&drag<0&&settle(f,m)){fills();lines();tips()}})}
+  if(!more)fills();show(2);paint();tips()}
+// 框住的其实是纸里面的表格（框里框外是同一张纸），说明纸已经占满照片：直接用整张
+let whole=false;
+function fills(){whole=false;const W=im.w,H=im.h,k=Math.max(W,H)/1000,px=(x,y)=>{const o=[0,0,0];let c=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const u=Math.round(x+i*k),v=Math.round(y+j*k);if(u<0||v<0||u>=W||v>=H)return null;const p=(v*W+u)*4;for(let z=0;z<3;z++)o[z]+=im.d[p+z];c++}return o.map(v=>v/c)},md=a=>{a.sort((x,y)=>x-y);return a[a.length>>1]},cx=q.reduce((s,p)=>s+p[0],0)/4,cy=q.reduce((s,p)=>s+p[1],0)/4;let sum=0,n=0,ins=[];
+  for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],L=Math.hypot(b[0]-a[0],b[1]-a[1]);let nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L;if(nx*(cx-(a[0]+b[0])/2)+ny*(cy-(a[1]+b[1])/2)<0){nx=-nx;ny=-ny}const v=[[],[],[]];
+    for(let t=.04;t<.965;t+=.008){const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,I=[7,10,13].map(r=>px(x+nx*r*k,y+ny*r*k)),O=[7,10,13].map(r=>px(x-nx*r*k,y-ny*r*k));if([...I,...O].some(z=>!z))continue;for(let c=0;c<3;c++){const e=md(I.map(z=>z[c])),f=md(O.map(z=>z[c]));v[c].push((e-f)/Math.max(e,f,12));if(c==1)ins.push(e)}}
+    if(v[0].length>=20){sum+=Math.max(...v.map(z=>Math.abs(md(z))));n++}}
+  if(n<3||sum/n>.025)return;
+  // 框外一直到照片边上都得像纸
+  const lo=.72*md(ins);let ok=0,all=0;const inside=(x,y)=>{let s=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4];s+=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])>0?1:-1}return Math.abs(s)==4};
+  for(let y=0;y<60;y++)for(let x=0;x<60;x++){const u=(x+.5)*W/60,v=(y+.5)*H/60;if(inside(u,v))continue;const p=px(u,v);if(!p)continue;all++;if(p[1]>lo)ok++}
+  if(all&&ok<.85*all)return;whole=true;sure=true;q=[[0,0],[W,0],[W,H],[0,H]]}
 // OpenCV 帮忙核对四个角：平时用原来的；两边不一样、而且它明显更有把握，才听它的
 let photo=0,touched=false;
 function settle(f,m){if(!m||!m.q)return false;const D=Math.hypot(m.q[0][0]-m.q[2][0],m.q[0][1]-m.q[2][1]);let d=1e9;for(let k=0;k<4;k++)d=Math.min(d,Math.max(...f.q.map((p,i)=>Math.hypot(p[0]-m.q[(i+k)%4][0],p[1]-m.q[(i+k)%4][1]))));
@@ -370,7 +427,7 @@ function alertBox(t){let n=$('err');if(!n){n=document.createElement('div');n.id=
 const PAD=22;
 function paint(){const c=$('cv'),w=$('edit').clientWidth-2*PAD,maxH=Math.max(320,innerHeight*.66),r=im.h/im.w;let W=w,H=w*r;if(H>maxH){H=maxH;W=H/r}const d=Math.min(2,devicePixelRatio||1);c.width=W*d;c.height=H*d;c.style.width=W+'px';c.style.height=H+'px';c.style.marginInline=(w-W)/2+'px';c.getContext('2d').drawImage(src,0,0,c.width,c.height);lines()}
 function lines(){const c=$('cv'),k=c.clientWidth/im.w,L=c.offsetLeft,T=c.offsetTop,p=q.map(a=>[L+a[0]*k,T+a[1]*k]);$('ov').innerHTML=`<path d="M${p.map(a=>a.join(' ')).join('L')}Z" fill="#ff6a2622" stroke="#ff5a14" stroke-width="3"/>`+p.map((a,i)=>`<circle cx="${a[0]}" cy="${a[1]}" r="${i==drag?9:14}" fill="${i==drag?'none':'#ff5a14'}" stroke="#fff" stroke-width="3"/>`).join('');
-  const n=Scan.cutOff(im,q).n;$('tip2').textContent=!sure?'这张没看准，请把橙色圆点拖到纸的四个角上。':'不准就把橙色圆点拖到纸角上。';if(n>0){$('tip2').textContent+=' 有'+n+'个角贴着照片边，可能没拍全，能重拍最好重拍。'}}
+  const n=Scan.cutOff(im,q).n;$('tip2').textContent=!sure?'这张没看准，请把橙色圆点拖到纸的四个角上。':'不准就把橙色圆点拖到纸角上。';if(whole&&n==4)$('tip2').textContent='纸已经占满整张照片，直接往下做就行。';else if(n>0){$('tip2').textContent+=' 有'+n+'个角贴着照片边，可能没拍全，能重拍最好重拍。'}}
 const ed=$('edit');let off=[0,0];
 ed.addEventListener('pointerdown',e=>{const r=$('cv').getBoundingClientRect(),k=r.width/im.w,x=e.clientX-r.left,y=e.clientY-r.top;let b=1e9;q.forEach((a,i)=>{const d=Math.hypot(a[0]*k-x,a[1]*k-y);if(d<b){b=d;drag=i}});if(b>60){drag=-1;return}off=[q[drag][0]-x/k,q[drag][1]-y/k];ed.setPointerCapture(e.pointerId);e.preventDefault();lens();lines()});
 ed.addEventListener('pointermove',e=>{if(drag<0)return;const r=$('cv').getBoundingClientRect(),k=r.width/im.w;q[drag]=[Math.max(0,Math.min(im.w,(e.clientX-r.left)/k+off[0])),Math.max(0,Math.min(im.h,(e.clientY-r.top)/k+off[1]))];sure=true;touched=true;lens();lines()});
@@ -383,9 +440,11 @@ async function go(){job++;if(!convex()){$('tip2').textContent='四个点的位�
   if(sm>1.2){const k=1.1/sm,c=document.createElement('canvas');c.width=Math.round(im.w*k);c.height=Math.round(im.h*k);const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);im2={w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data};q2=q.map(p=>[p[0]*c.width/im.w,p[1]*c.height/im.h])}
   res=await Scan.run(im2,q2,(v,t)=>{prog(v);$('say').textContent=t},im2==im?null:im);
   const c=document.createElement('canvas');c.width=res.W;c.height=res.H;c.getContext('2d').putImageData(new ImageData(res.px,res.W,res.H),0,0);
-  blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));uA=await new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(blob)});res.px=null;
-  const w=[],bent=Math.max(res.after.h.worst,res.after.v.worst);if(res.lines<2)w.push('这张没找到表格线，没法按线拉直，请看看字有没有歪。');else if(bent>6)w.push('有的线还没拉直，建议重调四个角，或者铺平重拍。');if(res.far<.45)w.push('离得远的那一头太小，字可能认不清，建议靠近一点，正对着纸重拍。');if(res.cut.n)w.push('有'+res.cut.n+'个角贴着照片边，看看边上有没有缺内容。');
+  blob=await jpg(c);uA=await new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(blob)});res.px=null;
+  const w=[],bent=Math.max(res.after.h.worst,res.after.v.worst);if(res.lines<2)w.push('这张没找到表格线，没法按线拉直，请看看字有没有歪。');else if(bent>6)w.push('有的线还没拉直，建议重调四个角，或者铺平重拍。');if(res.far<.45)w.push('离得远的那一头太小，字可能认不清，建议靠近一点，正对着纸重拍。');if(res.cut.n&&!(whole&&res.cut.n==4))w.push('有'+res.cut.n+'个角贴着照片边，看看边上有没有缺内容。');
   $('warn').hidden=!w.length;$('warn').textContent=w.join(' ');$('msg').hidden=true;tab(0);show(4);upright(c)}catch(e){console.error(e);show(2);paint();$('tip2').textContent='没处理成功，请重调四个角再试一次。'}}
+// 图片里写明每英寸 300 点：按原尺寸打印正好一张 Letter 纸
+async function jpg(c){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.95)),u=new Uint8Array(await b.arrayBuffer());if(u[2]==255&&u[3]==224&&u[6]==74&&u[7]==70){u[13]=1;u[14]=u[16]=1;u[15]=u[17]=44}return new Blob([u],{type:'image/jpeg'})}
 // 认字引擎只用来判断哪头朝上；认出来的字不用，图上的字一笔不改
 let eng=null,job=0;
 const engine=()=>eng||(eng=(async()=>{const base=new URL('../ocr-engine/',location.href).href;if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=base+'tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
@@ -395,7 +454,7 @@ const turned=(src,k,max)=>{const w=src.width,h=src.height,z=max?Math.min(1,max/M
 async function words(c){const w=await engine(),r=await w.recognize(c,{},{text:false,blocks:true});let n=0;for(const b of r.data.blocks||[])for(const p of b.paragraphs)for(const l of p.lines)for(const o of l.words)if(o.confidence>=80&&/[A-Za-z]{3,}|\d{4,}/.test(o.text))n++;return n}
 async function upright(c){const id=++job,say=t=>{$('up').hidden=!t;$('up').textContent=t};if(!/^http/.test(location.protocol)){say('');return}say('正在看哪头朝上…');
   try{const n=[await words(turned(c,0,1700))];let k=0;if(n[0]<12){for(const t of[2,1,3]){if(id!=job)return;n[t]=await words(turned(c,t,1700));if(n[t]>=12)break}for(const t of[1,2,3])if((n[t]||0)>n[k])k=t;if(n[k]<3||n[k]<3*n[0])k=0}
-    if(id!=job||at!=4)return;if(k){const d=turned(c,k),bl=await new Promise(r=>d.toBlob(r,'image/jpeg',.93));if(id!=job||at!=4)return;blob=bl;uA=await new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(bl)});tab(cur)}say(k?'已经自动转正。':'')}catch(e){if(id==job)say('')}}
+    if(id!=job||at!=4)return;if(k){const d=turned(c,k),bl=await jpg(d);if(id!=job||at!=4)return;blob=bl;uA=await new Promise(r=>{const f=new FileReader;f.onload=()=>r(f.result);f.readAsDataURL(bl)});tab(cur)}say(k?'已经自动转正。':'')}catch(e){if(id==job)say('')}}
 let cur=0;function tab(i){cur=i;$('out').src=i?uB:uA;$('tA').setAttribute('aria-pressed',!i);$('tB').setAttribute('aria-pressed',!!i)}
 for(const id of['f1','f2','f3','f4'])$(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(id=='f3')keep();load(f)});
 // 留下来的单子：放在这台手机里，页面被系统关掉也还在
