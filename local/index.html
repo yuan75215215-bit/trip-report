@@ -270,6 +270,10 @@
   .row-btns button[hidden]{display:none}
   .row-btns .done:nth-child(2){grid-column:auto}
   .row-btns [hidden]+.done{grid-column:1/-1}
+  textarea{width:100%;min-height:96px;padding:10px 12px;font:inherit;font-size:17px;color:var(--ink);background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;resize:vertical}
+  textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  .types button:nth-child(9){grid-column:1/-1}
+  .row-card.other .st{display:none}
 </style>
 </head>
 <body>
@@ -314,7 +318,14 @@
   </section>
 
   <section class="card">
-    <h2><span class="no">3</span>表格和导出</h2>
+    <h2><span class="no">3</span>总备注</h2>
+    <label class="f"><span>整张表的备注 <em>（可空）</em></span>
+      <textarea id="memo" rows="3" placeholder="如 加州 local 补油：加仑、金额、DEF"></textarea></label>
+    <div class="hint">填什么就印什么，不会帮您计算。印在表格最底下的备注框里。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">4</span>表格和导出</h2>
     <div class="miss" id="miss"></div>
     <button type="button" class="preview-open" id="previewOpen" aria-label="全屏看表格"><canvas id="preview" width="1224" height="1584"></canvas><span>全屏预览</span></button>
     <div class="export-btns" style="margin-top:12px">
@@ -329,7 +340,7 @@
   </section>
 
   <section class="card">
-    <h2><span class="no">4</span>备份记录</h2>
+    <h2><span class="no">5</span>备份记录</h2>
     <p class="bk-last" id="bkLast"></p>
     <div class="export-btns">
       <button class="exp-btn share" id="bkSave" type="button">备份全部</button>
@@ -369,7 +380,9 @@
    localStorage 存 {v:1, current, pages:[{driver,start,end,rows:[...]}]} */
 var LS_KEY = "ca-local-record";
 var MAX_ROWS = 25, FREE_MIN = 180; // 每趟前 3 小时等时免费
-var TYPES = ["提货","卸货","提空柜","放空柜","换柜","提满柜","放满柜","空跑"];
+var TYPES = ["提货","卸货","提空柜","放空柜","换柜","提满柜","放满柜","空跑","修车/其他"];
+var OTHER = "修车/其他"; // 不是 stop：只写日期、车头号和做了什么，自己占一行
+function isOther(r){ return r.type === OTHER; }
 var ROW_KEYS = ["date","truck","trailer","type","no","zip","miles","tin","tout","ot","note"];
 var pages = [], currentPage = 0, state = null, openRow = null;
 
@@ -377,14 +390,14 @@ function $(id){ return document.getElementById(id); }
 function pad2(n){ return (n < 10 ? "0" : "") + n; }
 function today(){ var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
 function blankRow(){ var r = {}; ROW_KEYS.forEach(function(k){ r[k] = ""; }); return r; }
-function blankPage(driver){ return {driver: driver || "", start:"", end:"", rows:[]}; }
+function blankPage(driver){ return {driver: driver || "", start:"", end:"", memo:"", rows:[]}; }
 /* 日期、车头号、柜子号是自动带出来的，只有这些不算填过 */
 function isRowEmpty(r){ return !["type","no","zip","miles","tin","tout","ot","note"].some(function(k){ return String(r[k]).trim(); }); }
-function isPageEmpty(p){ return !p.start && !p.end && p.rows.every(isRowEmpty); }
+function isPageEmpty(p){ return !p.start && !p.end && !p.memo.trim() && p.rows.every(isRowEmpty); }
 function sanitizePage(p){
   p = p && typeof p === "object" ? p : {};
   var out = blankPage();
-  ["driver","start","end"].forEach(function(k){ out[k] = p[k] == null ? "" : String(p[k]); });
+  ["driver","start","end","memo"].forEach(function(k){ out[k] = p[k] == null ? "" : String(p[k]); });
   (Array.isArray(p.rows) ? p.rows : []).slice(0, MAX_ROWS).forEach(function(x){
     var r = blankRow();
     ROW_KEYS.forEach(function(k){ if(x && x[k] != null) r[k] = String(x[k]); });
@@ -427,7 +440,7 @@ function waitMin(r){
 }
 function fmtDur(m){ var h = Math.floor(m/60), x = m % 60; return (h ? h + "小时" : "") + (x || !h ? x + "分" : ""); }
 function autoOver(r){ var w = waitMin(r); return w !== null && w > FREE_MIN ? fmtDur(w - FREE_MIN) : ""; }
-function overOf(r){ return r.ot.trim() || autoOver(r); }
+function overOf(r){ return isOther(r) ? "" : r.ot.trim() || autoOver(r); }
 function waitText(r){ return r.tin || r.tout ? (r.tin || "__") + "-" + (r.tout || "__") : ""; }
 function waitHint(r){
   var w = waitMin(r);
@@ -463,12 +476,17 @@ function drawForm(canvas, scale){
   /* 备注先排好行，写多了就把备注框加高，不缩成看不清 */
   font(8.5);
   var notes = [], cur = "";
-  rows.map(function(r,i){ return r.note.trim() ? "第" + (i+1) + "行：" + r.note.trim().replace(/\s+/g," ") : ""; })
-    .filter(Boolean).join("；  ").split("").forEach(function(ch){
+  function wrap(t){
+    cur = "";
+    t.split("").forEach(function(ch){
       if(ctx.measureText(cur + ch).width > 440 && cur){ notes.push(cur); cur = ""; }
       cur += ch;
     });
-  if(cur) notes.push(cur);
+    if(cur) notes.push(cur);
+  }
+  state.memo.split("\n").forEach(function(t){ if(t.trim()) wrap(t.trim()); });
+  wrap(rows.map(function(r,i){ return r.note.trim() && !isOther(r) ? "第" + (i+1) + "行：" + r.note.trim().replace(/\s+/g," ") : ""; })
+    .filter(Boolean).join("；  "));
   var noteH = Math.max(34.5, notes.length * 11.5 + 8);
   pageH = Math.max(792, bottom + noteH + 30);
   canvas.width = Math.round(612 * scale); canvas.height = Math.round(pageH * scale);
@@ -509,6 +527,15 @@ function drawForm(canvas, scale){
     put(i+1, (COLS[0]+COLS[1])/2, y, 9.5);
     if(!r) continue;
     var d = r.date.split("-");
+    if(isOther(r)){ // 写做了什么，横着占掉后面几格，跟手填的一样
+      [d.length === 3 ? d[1] + "/" + d[2] : "", r.truck.trim()].forEach(function(t,k){ if(t) put(t, (COLS[k+1]+COLS[k+2])/2, y, 9.5, {max:COLS[k+2]-COLS[k+1]-4}); });
+      var what = r.note.trim() || OTHER, fs = 9.5, half = [what];
+      font(fs);
+      if(ctx.measureText(what).width > 338){ var m = Math.ceil(what.length/2); half = [what.slice(0,m), what.slice(m)]; fs = 8.5; }
+      ctx.fillStyle = "#fff"; ctx.fillRect(COLS[4]+1, y - ROW_H/2 + 0.4, COLS[9]-COLS[4]-2.2, ROW_H - 0.8);
+      half.forEach(function(t,k){ put(t, COLS[4]+4, half.length > 1 ? y - 5 + k*10 : y, fs, {left:1,max:338}); });
+      continue;
+    }
     [d.length === 3 ? d[1] + "/" + d[2] : "", r.truck, r.trailer, null, r.zip, r.miles, waitText(r), overOf(r)].forEach(function(t,k){
       if(t) put(t.trim(), (COLS[k+1]+COLS[k+2])/2, y, 9.5, {max:COLS[k+2]-COLS[k+1]-4});
     });
@@ -547,8 +574,8 @@ function download(blob, filename){
 }
 function exportPhoto(mode){
   redrawNow();
-  if(!printRows().length){ toast("还没有记录，先添加一个 stop"); return; }
-  var name = "CA-LOCAL-" + (state.start || printRows()[0].date || today()).replace(/-/g,"") + ".png";
+  if(isPageEmpty(state)){ toast("还没有记录，先填一条"); return; }
+  var name = "CA-LOCAL-" + (state.start || (printRows()[0] || {}).date || today()).replace(/-/g,"") + ".png";
   var blob = new Blob([buildPng()], {type:"image/png"}), file = null;
   hideExportImage();
   exportImageUrl = URL.createObjectURL(blob);
@@ -570,6 +597,7 @@ function exportPhoto(mode){
 /* ================= 每个 stop 的卡片 ================= */
 function rowTitle(r){ return [shortDate(r.date), r.type || "没选提还是卸"].filter(Boolean).join(" · "); }
 function rowSub(r){
+  if(isOther(r)) return [r.note.trim() || "还没写做了什么", r.truck && "车头 " + r.truck].filter(Boolean).join("，");
   return [r.no && "货号 " + r.no, r.zip && "邮编 " + r.zip, r.truck && "车头 " + r.truck, r.trailer && "柜子 " + r.trailer,
     overOf(r) && "超时 " + overOf(r)].filter(Boolean).join("，") || "还没填";
 }
@@ -587,22 +615,22 @@ function renderRows(){
     var open = r === openRow, caps = 'type="text" autocapitalize="characters" ';
     return '<div class="row-card' + (open ? " open" : "") + '" data-i="' + i + '">' +
       '<button type="button" class="row-top" data-act="toggle" aria-expanded="' + open + '"><i>' + (i+1) + '</i><div><b></b><small></small></div><em>' + (open ? "收起" : "修改") + '</em></button>' +
-      (!open ? "" : '<div class="row-body"><div class="lab">这个 stop 是提还是卸</div><div class="types" role="group" aria-label="提还是卸">' +
+      (!open ? "" : '<div class="row-body"><div class="lab">这一条是提还是卸</div><div class="types" role="group" aria-label="提还是卸">' +
         TYPES.map(function(t){ return '<button type="button" data-type="' + t + '" aria-pressed="' + (r.type === t) + '">' + t + '</button>'; }).join("") + '</div>' +
       '<div class="grid">' +
-        field("货号 P/D #", "no", caps + 'placeholder="如 H8888 或 C8888"', r) +
-        field("提卸地邮编", "zip", 'type="text" inputmode="numeric" maxlength="10" placeholder="如 91710"', r) +
+        field("货号 P/D #", "no", caps + 'placeholder="如 H8888 或 C8888"', r, "st") +
+        field("提卸地邮编", "zip", 'type="text" inputmode="numeric" maxlength="10" placeholder="如 91710"', r, "st") +
         field("车头号", "truck", caps + 'placeholder="车头号码"', r) +
-        field("柜子号", "trailer", caps + 'placeholder="柜子号码"', r) +
-        '<div class="go"><button type="button" data-act="go">复制出发汇报</button><p data-role="go"></p>' +
+        field("柜子号", "trailer", caps + 'placeholder="柜子号码"', r, "st") +
+        '<div class="go st"><button type="button" data-act="go">复制出发汇报</button><p data-role="go"></p>' +
           '<p>出发前拍照发群：柜子、牌照、迈数表、全部货单。结束后再拍一次柜子。</p></div>' +
         field("日期", "date", 'type="date"', r) +
-        field("离仓库迈数 <em>（超35填）</em>", "miles", 'type="text" inputmode="decimal" placeholder="没超不填"', r) +
-        '<p class="note-line" data-role="mile"></p>' +
-        field("等时开始 <em>（调度通知）</em>", "tin", 'type="time"', r) +
-        field("等时结束 <em>（离开）</em>", "tout", 'type="time"', r) +
-        '<p class="note-line" data-role="wait"></p>' +
-        field("超时时长 <em>（自动算，要改就直接填）</em>", "ot", 'type="text"', r, "full") +
+        field("离仓库迈数 <em>（超35填）</em>", "miles", 'type="text" inputmode="decimal" placeholder="没超不填"', r, "st") +
+        '<p class="note-line st" data-role="mile"></p>' +
+        field("等时开始 <em>（调度通知）</em>", "tin", 'type="time"', r, "st") +
+        field("等时结束 <em>（离开）</em>", "tout", 'type="time"', r, "st") +
+        '<p class="note-line st" data-role="wait"></p>' +
+        field("超时时长 <em>（自动算，要改就直接填）</em>", "ot", 'type="text"', r, "full st") +
         field("备注 <em>（可空）</em>", "note", 'type="text" placeholder="如 送修车、对接、周末倒柜子"', r, "full") +
       '</div><div class="row-btns"><button type="button" data-act="over" hidden>复制超时备注</button><button type="button" class="done" data-act="toggle">填好了</button></div>' +
       '<button type="button" class="row-del" data-act="del">删除这一条</button></div>') + '</div>';
@@ -614,6 +642,7 @@ function refresh(){
   var cards = $("rows").children, n = state.rows.length;
   state.rows.forEach(function(r,i){
     var c = cards[i]; if(!c) return;
+    c.classList.toggle("other", isOther(r));
     c.querySelector("b").textContent = rowTitle(r); c.querySelector("small").textContent = rowSub(r);
     var w = c.querySelector('[data-role="wait"]'); if(!w) return;
     var h = waitHint(r), m = mileHint(r), me = c.querySelector('[data-role="mile"]');
@@ -621,6 +650,9 @@ function refresh(){
     c.querySelector('[data-role="go"]').textContent = goLack(r).length ? "填好上面几项就能复制" : goText(r);
     c.querySelector('[data-act="over"]').hidden = !overOf(r);
     me.textContent = m; me.classList.toggle("warn", /不用填/.test(m));
+    var ni = c.querySelector('[data-k="note"]');
+    ni.previousElementSibling.innerHTML = isOther(r) ? "做了什么" : "备注 <em>（可空）</em>";
+    ni.placeholder = isOther(r) ? "如 去修理场拿配件，往返" : "这个 stop 有特别的事就写";
     c.querySelector('[data-k="ot"]').placeholder = autoOver(r) || "没超时就空着";
   });
   $("rowCount").textContent = n >= MAX_ROWS ? "这张满 25 行了，点下面「开新的一张」。" : "已记 " + state.rows.filter(function(r){ return !isRowEmpty(r); }).length + " 条，一张最多 25 条。新的一条会带出上一条的车头号和柜子号。";
@@ -630,9 +662,12 @@ function refresh(){
     var lack = [];
     if(!r.type) lack.push("提还是卸");
     if(!r.date) lack.push("日期");
+    if(isOther(r)){ if(!r.note.trim()) lack.push("做了什么"); }
+    else {
     if(!r.no.trim() && ["","提货","卸货","换柜"].indexOf(r.type) >= 0) lack.push("货号");
     if(!r.zip.trim()) lack.push("邮编");
     if(!r.tin !== !r.tout) lack.push(r.tin ? "等时结束" : "等时开始");
+    }
     if(lack.length) bad.push("第 " + (state.rows.indexOf(r)+1) + " 条没填：" + lack.join("、"));
   });
   $("miss").innerHTML = bad.slice(0,5).map(function(t){ return "<div>" + t + "</div>"; }).join("") + (bad.length > 5 ? "<div>还有 " + (bad.length-5) + " 条没填全</div>" : "");
@@ -652,7 +687,7 @@ document.addEventListener("focusout", function(){ setTimeout(function(){ if(!pic
 function changed(){ saveState(); hideExportImage(); if(picking()) redrawLater = true; else refresh(); }
 function renderCurrentPage(){
   redrawLater = false; hideExportImage(); openRow = null;
-  ["driver","start","end"].forEach(function(k){ $(k).value = state[k]; });
+  ["driver","start","end","memo"].forEach(function(k){ $(k).value = state[k]; });
   renderRows(); saveState();
 }
 function switchPage(i){
@@ -698,7 +733,7 @@ $("modalConfirm").addEventListener("click", function(){ var cb = modalCb; closeM
 $("modalMask").addEventListener("click", function(e){ if(e.target === $("modalMask")) closeModal(); });
 
 /* ================= 事件 ================= */
-["driver","start","end"].forEach(function(k){
+["driver","start","end","memo"].forEach(function(k){
   ["input","change"].forEach(function(ev){ $(k).addEventListener(ev, function(){ state[k] = $(k).value; changed(); }); });
 });
 ["input","change"].forEach(function(ev){
@@ -802,7 +837,7 @@ $("savePhoto").addEventListener("click", function(){ exportPhoto("save"); });
       try { s = JSON.parse(String(r.result).replace(/^\uFEFF/, "")); } catch (err) {}
       if (!s || s.app !== "ca-local-backup" || !Array.isArray(s.pages)) { toast("这不是 CA LOCAL 的备份文件，请重新选"); return; }
       function key(p) { // 空行不算，内容一样就是同一页
-        return JSON.stringify([p.driver, p.start, p.end, p.rows.filter(function (x) { return !isRowEmpty(x); })]);
+        return JSON.stringify([p.driver, p.start, p.end, p.memo, p.rows.filter(function (x) { return !isRowEmpty(x); })]);
       }
       var have = {}; pages.forEach(function (p) { have[key(p)] = true; });
       var add = [], same = 0;
