@@ -173,6 +173,16 @@ html{-webkit-text-size-adjust: 100%;}
 #tool-ivdr .exp-btn:active{filter:brightness(1.2)}
 #tool-ivdr .clear-btn{width:100%;min-height:52px;margin-top:12px;border-radius:12px;cursor:pointer; border:1.5px solid var(--line);background:transparent;color:var(--danger); font-size:16px;font-weight:600;font-family:inherit;}
 #tool-ivdr #preview{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+#tool-ivdr .preview-open{display:block;width:100%;margin:0;padding:0;border:0;background:none; cursor:pointer;font-family:inherit;appearance:none;}
+#tool-ivdr .preview-open span{display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:10px;border-radius:12px; border:2px solid var(--accent);background:var(--card);color:var(--accent);font-size:19px;font-weight:700;}
+#tool-ivdr .viewer{position:fixed;inset:0;z-index:45;display:none;flex-direction:column; background:var(--bg);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none; padding-top:env(safe-area-inset-top,0px);}
+#tool-ivdr .viewer.show{display:flex}
+#tool-ivdr .viewer-stage{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab}
+#tool-ivdr .viewer-stage canvas{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;-webkit-touch-callout:none}
+#tool-ivdr .viewer-tip{text-align:center;font-size:14px;color:var(--sub);padding:8px 14px 0}
+#tool-ivdr .viewer-bar{display:grid;grid-template-columns:1fr 1fr;gap:10px; padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));}
+#tool-ivdr .viewer-bar button{min-height:56px;border-radius:12px;font-size:19px;font-weight:700;cursor:pointer;font-family:inherit; border:2px solid var(--accent);background:var(--card);color:var(--accent);}
+#tool-ivdr .viewer-bar button.main{background:var(--navy);border-color:var(--navy);color:#fff}
 #tool-ivdr .export-image-wrap{display:none;margin-top:14px}
 #tool-ivdr .export-image-wrap.show{display:block}
 #tool-ivdr .export-image-title{font-size:15px;font-weight:700;margin-bottom:8px}
@@ -522,8 +532,8 @@ html{-webkit-text-size-adjust: 100%;}
 
   <section class="card">
     <h2><span class="no">7</span>表格预览</h2>
-    <canvas id="preview" width="1190" height="1684"></canvas>
-    <div class="hint">导出的照片就是这个版式。</div>
+    <button type="button" class="preview-open" id="previewOpen" aria-label="全屏看表格"><canvas id="preview" width="1190" height="1684"></canvas><span>全屏预览</span></button>
+    <div class="hint">点表格或按钮，都能全屏看大图。导出的照片就是这个版式。</div>
   </section>
 </div>
 
@@ -532,6 +542,15 @@ html{-webkit-text-size-adjust: 100%;}
     <button id="stickyNew" class="sticky-new" type="button">开启新的一页</button>
     <button id="stickyExport" class="sticky-export" type="button">导出</button>
     <button id="stickyClear" class="sticky-clear" type="button">清空重填</button>
+  </div>
+</div>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="表格大图">
+  <div class="viewer-stage" id="viewerStage"><canvas id="viewerCanvas"></canvas></div>
+  <div class="viewer-tip">双指放大，按住拖动</div>
+  <div class="viewer-bar">
+    <button type="button" id="viewerZoom">放大</button>
+    <button type="button" class="main" id="viewerClose">关掉</button>
   </div>
 </div>
 
@@ -3003,6 +3022,90 @@ $("stickyExport").addEventListener("click", function(){
   $("tipClose").addEventListener("click", function () {
     try { localStorage.setItem(TIP, "1"); } catch (e) {}
     $("homeTip").classList.remove("show");
+  });
+})();
+
+/* ================= 表格预览全屏看 ================= */
+(function () {
+  var box = $("viewer"), stage = $("viewerStage"), cv = $("viewerCanvas");
+  var W = 595, H = 842, MAX = 5; // 表格一页的宽高；最多放大到整张大小的 5 倍
+  var fit = 1, z = 1, x = 0, y = 0, fingers = {}, moved = 0, lastTap = null;
+  function isOpen() { return box.classList.contains("show"); }
+  function place() { // 不让表格被拖出屏幕；比屏幕小的方向居中
+    var sw = stage.clientWidth, sh = stage.clientHeight, w = W * fit * z, h = H * fit * z;
+    x = w <= sw ? (sw - w) / 2 : Math.min(0, Math.max(sw - w, x));
+    y = h <= sh ? (sh - h) / 2 : Math.min(0, Math.max(sh - h, y));
+    cv.style.transform = "translate(" + x + "px," + y + "px) scale(" + z + ")";
+    $("viewerZoom").textContent = z > 1.05 ? "看整张" : "放大";
+  }
+  function whole() {
+    fit = Math.min(stage.clientWidth / W, stage.clientHeight / H);
+    cv.style.width = W * fit + "px"; cv.style.height = H * fit + "px";
+    z = 1; x = y = 0; place();
+  }
+  function zoomAt(to, px, py) { // 手指下面的那一点放大后还在手指下面
+    to = Math.max(1, Math.min(MAX, to));
+    x = px - (px - x) * to / z; y = py - (py - y) * to / z; z = to; place();
+  }
+  function open() {
+    redrawNow();
+    box.classList.add("show");
+    drawForm(cv, 4);
+    fingers = {}; lastTap = null; whole();
+    /* 安卓按返回键只关掉大图，不离开页面 */
+    if (/Android/i.test(navigator.userAgent || "")) history.pushState({ viewer: 1 }, "");
+  }
+  function hide() { box.classList.remove("show"); cv.width = cv.height = 0; }
+  function close() {
+    if (history.state && history.state.viewer) history.back(); else hide();
+  }
+  window.addEventListener("popstate", function () { if (isOpen()) hide(); });
+  window.addEventListener("resize", function () { if (isOpen()) whole(); });
+  $("previewOpen").addEventListener("click", open);
+  $("viewerClose").addEventListener("click", close);
+  $("viewerZoom").addEventListener("click", function () {
+    if (z > 1.05) whole(); else zoomAt(2.6, stage.clientWidth / 2, 0);
+  });
+
+  function at(e) { var r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function pair() { // 两根手指的中点和距离
+    var k = Object.keys(fingers), a = fingers[k[0]], b = fingers[k[1]];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+  }
+  stage.addEventListener("pointerdown", function (e) {
+    var n = Object.keys(fingers).length;
+    if (n >= 2) return;
+    if (!n) moved = 0; else moved = 99;
+    fingers[e.pointerId] = at(e);
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener("pointermove", function (e) {
+    if (!fingers[e.pointerId]) return;
+    var two = Object.keys(fingers).length === 2, was = two ? pair() : fingers[e.pointerId], p = at(e);
+    fingers[e.pointerId] = p;
+    if (two) {
+      var now = pair();
+      x += now.x - was.x; y += now.y - was.y;
+      zoomAt(z * now.d / was.d, now.x, now.y);
+    } else {
+      moved += Math.abs(p.x - was.x) + Math.abs(p.y - was.y);
+      x += p.x - was.x; y += p.y - was.y; place();
+    }
+  });
+  function lift(e) {
+    if (!fingers[e.pointerId]) return;
+    var p = fingers[e.pointerId]; delete fingers[e.pointerId];
+    if (e.type !== "pointerup" || moved > 12 || Object.keys(fingers).length) { lastTap = null; return; }
+    if (lastTap && e.timeStamp - lastTap.t < 350 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) { // 连点两下
+      lastTap = null;
+      if (z > 1.05) whole(); else zoomAt(2.6, p.x, p.y);
+    } else lastTap = { t: e.timeStamp, x: p.x, y: p.y };
+  }
+  stage.addEventListener("pointerup", lift);
+  stage.addEventListener("pointercancel", lift);
+  /* 双指只放大表格，不放大整个网页 */
+  ["gesturestart", "gesturechange", "touchmove"].forEach(function (k) {
+    box.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false });
   });
 })();
 
