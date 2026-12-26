@@ -703,12 +703,26 @@
         el.truck.addEventListener("input", render);
         el.container.addEventListener("input", render);
         el.arrivalHour.addEventListener("change", render);
-        el.nextDate.addEventListener("change", render);
-        el.nextDate.addEventListener("input", render);
         el.nextHour.addEventListener("change", render);
 
-        el.arrivalDate.addEventListener("change", render);
-        el.arrivalDate.addEventListener("input", render);
+        // iPhone 上日期框还弹着的时候改动页面，它可能会自己收回去，等它关掉再刷新预览
+        var iphone = /iPhone|iPad|iPod/.test(navigator.userAgent || "") ||
+          (/Macintosh/.test(navigator.userAgent || "") && navigator.maxTouchPoints > 1);
+        var renderLater = false;
+        function picking() { // 日期框或时间框正弹着
+          var a = document.activeElement;
+          return iphone && !!a && (a.type === "date" || a.tagName === "SELECT");
+        }
+        function onPick() { if (picking()) renderLater = true; else render(); }
+        [el.nextDate, el.arrivalDate].forEach(function (d) {
+          d.addEventListener("change", onPick);
+          d.addEventListener("input", onPick);
+        });
+        document.addEventListener("focusout", function () {
+          setTimeout(function () {
+            if (renderLater && !picking()) { renderLater = false; render(); }
+          }, 0);
+        });
 
         /* ---- toast ---- */
         var toastTimer = null;
