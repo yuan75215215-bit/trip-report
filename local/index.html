@@ -438,7 +438,7 @@ function waitHint(r){
 }
 function mileHint(r){
   var n = parseFloat(r.miles);
-  return n > 0 && n <= 35 ? "35 迈以内不用填，可以清掉。" : "";
+  return n > 0 && n <= 35 ? "35 迈以内不用填，可以清掉。" : "迈数从仓库算到这个 stop，不是从上一个 stop 算。";
 }
 
 /* 按日期从早到晚；同一天按填的先后；没填日期的放最后 */
@@ -585,15 +585,15 @@ function renderRows(){
       (!open ? "" : '<div class="row-body"><div class="lab">这个 stop 是提还是卸</div><div class="types" role="group" aria-label="提还是卸">' +
         TYPES.map(function(t){ return '<button type="button" data-type="' + t + '" aria-pressed="' + (r.type === t) + '">' + t + '</button>'; }).join("") + '</div>' +
       '<div class="grid">' +
-        field("货号 P/D #", "no", caps + 'placeholder="如 H/C8888"', r) +
+        field("货号 P/D #", "no", caps + 'placeholder="如 H8888 或 C8888"', r) +
         field("提卸地邮编", "zip", 'type="text" inputmode="numeric" maxlength="10" placeholder="如 91710"', r) +
         field("车头号", "truck", caps + 'placeholder="车头号码"', r) +
         field("柜子号", "trailer", caps + 'placeholder="柜子号码"', r) +
         '<div class="go"><button type="button" data-act="go">复制出发汇报</button><p data-role="go"></p>' +
           '<p>出发前拍照发群：柜子、牌照、迈数表、全部货单。结束后再拍一次柜子。</p></div>' +
         field("日期", "date", 'type="date"', r) +
-        field("单程迈数 <em>（超35才填）</em>", "miles", 'type="text" inputmode="decimal" placeholder="没超不填"', r) +
-        '<p class="note-line warn" data-role="mile"></p>' +
+        field("离仓库迈数 <em>（超35填）</em>", "miles", 'type="text" inputmode="decimal" placeholder="没超不填"', r) +
+        '<p class="note-line" data-role="mile"></p>' +
         field("等时开始 <em>（调度通知）</em>", "tin", 'type="time"', r) +
         field("等时结束 <em>（离开）</em>", "tout", 'type="time"', r) +
         '<p class="note-line" data-role="wait"></p>' +
@@ -615,7 +615,7 @@ function refresh(){
     w.textContent = h.t; w.classList.toggle("warn", h.warn);
     c.querySelector('[data-role="go"]').textContent = goLack(r).length ? "填好上面几项就能复制" : goText(r);
     c.querySelector('[data-act="over"]').hidden = !overOf(r);
-    me.textContent = m; me.hidden = !m;
+    me.textContent = m; me.classList.toggle("warn", /不用填/.test(m));
     c.querySelector('[data-k="ot"]').placeholder = autoOver(r) || "没超时就空着";
   });
   $("rowCount").textContent = n >= MAX_ROWS ? "这张满 25 行了，点下面「开新的一张」。" : "已记 " + n + " 条，一张最多 25 条。新的一条会带出上一条的车头号和柜子号。";
