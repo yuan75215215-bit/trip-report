@@ -1,0 +1,929 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>LOCAL 提卸专用（测试版）</title>
+<meta name="claude:search" content="LOCAL 提卸专用（测试版），CA LOCAL 个人行车记录表（IVDR）。司机每个 stop 记一条：提或卸、货号、邮编、车头号、柜子号、等时，自动算超时，导出成公司表格样式的照片。蓝白色手机表单。不计算金额。" />
+<meta name="color-scheme" content="light dark" />
+<meta name="description" content="CA LOCAL 个人行车记录表：每个 stop 记一条，自动算超时，导出表格照片" />
+<meta property="og:title" content="LOCAL 提卸专用（测试版）" />
+<meta property="og:description" content="CA LOCAL 个人行车记录表：每个 stop 记一条，自动算超时，导出表格照片" />
+<link rel="icon" href="data:," />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="LOCAL 提卸" />
+<link rel="apple-touch-icon" href="../app-icon.png" />
+<style>
+  :root{
+    --bg:#eef2f8; --card:#ffffff; --ink:#14213a; --sub:#5b6b85;
+    --line:#d3dcee; --navy:#2f5496; --navy-ink:#ffffff;
+    --label:#d9e1f2; --hdr:#bdd7ee; --accent:#1d6fd1;
+    --danger:#c0392b; --ok:#177245; --input-bg:#fbfcfe;
+    --total-bg:#eaf1fc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1420; --card:#16202f; --ink:#e8eef7; --sub:#9db0c9;
+      --line:#2a3a52; --navy:#2f5496; --label:#22344f; --hdr:#2a4468;
+      --accent:#5ea8f5; --danger:#ff8a7a; --ok:#5fd39a; --input-bg:#101a29;
+      --total-bg:#1b2c47;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+    font-size:17px;line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:14px 14px 110px}
+  .banner{
+    background:var(--navy);color:var(--navy-ink);border-radius:14px;
+    padding:16px 18px 14px;margin-bottom:14px;
+  }
+  .banner h1{margin:0;font-size:21px;letter-spacing:.02em}
+  .banner p{margin:4px 0 0;font-size:14px;opacity:.88}
+  section.card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px;margin-bottom:14px;
+  }
+  section.card>h2{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px}
+  section.card>h2 .no{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;
+    font-size:15px;font-weight:700;flex:none;
+  }
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .grid .full{grid-column:1/-1}
+  label.f{display:block;min-width:0}
+  label.f>span{display:block;font-size:14px;color:var(--sub);margin-bottom:5px;font-weight:600}
+  label.f>span em{font-style:normal;font-weight:400;opacity:.8}
+  input{
+    width:100%;min-width:0;min-height:50px;padding:10px 12px;font-size:17px;color:var(--ink);
+    background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;
+    font-family:inherit;appearance:none;
+  }
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  input.bad{border-color:var(--danger)}
+  input[readonly]{background:var(--total-bg);font-weight:700}
+  .hint{font-size:13px;color:var(--sub);margin-top:8px}
+  .row-card{
+    border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;
+    background:var(--input-bg);
+  }
+  .row-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .row-head b{font-size:16px}
+  .row-head .sum{font-size:15px;color:var(--sub)}
+  .row-head .sum b{color:var(--ink);font-size:18px}
+  .del-btn{
+    min-height:40px;padding:6px 14px;border-radius:9px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--danger);font-size:15px;font-weight:600;cursor:pointer;
+    font-family:inherit;
+  }
+  .clear-stop-btn{
+    min-height:32px;padding:3px 12px;border-radius:8px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--danger);font-size:14px;font-weight:600;cursor:pointer;
+    font-family:inherit;flex:none;
+  }
+  label.f>span.auto-note{font-size:13px;color:var(--sub);margin-top:5px;display:none;font-weight:400}
+  .auto-note button{
+    border:none;background:none;color:var(--accent);font-size:13px;padding:4px 2px;
+    cursor:pointer;font-family:inherit;font-weight:600;min-height:32px;
+  }
+  .add-btn{
+    width:100%;min-height:56px;border-radius:12px;border:2px dashed var(--accent);
+    background:transparent;color:var(--accent);font-size:18px;font-weight:700;cursor:pointer;
+    font-family:inherit;
+  }
+  .add-btn:disabled{opacity:.45;cursor:not-allowed}
+  .section-hint{font-size:14px;color:var(--sub);margin:0 0 12px}
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .totals .t{background:var(--total-bg);border-radius:10px;padding:10px 12px}
+  .totals .t span{display:block;font-size:13px;color:var(--sub);font-weight:600}
+  .totals .t b{font-size:20px;font-variant-numeric:tabular-nums}
+  .totals .t.grand{grid-column:1/-1;background:var(--navy);color:#fff}
+  .totals .t.grand span{color:#cfe0f7}
+  .totals .t.grand b{font-size:26px}
+  .export-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .exp-btn{
+    width:100%;min-width:0;min-height:64px;border-radius:12px;
+    font-size:19px;font-weight:700;cursor:pointer;font-family:inherit;padding:10px 4px;
+    white-space:nowrap;
+  }
+  .exp-btn.share{border:none;background:var(--navy);color:#fff}
+  .exp-btn.save{border:2px solid var(--accent);background:var(--card);color:var(--accent)}
+  .exp-btn:active{filter:brightness(1.2)}
+  .clear-btn{
+    width:100%;min-height:52px;margin-top:12px;border-radius:12px;cursor:pointer;
+    border:1.5px solid var(--line);background:transparent;color:var(--danger);
+    font-size:16px;font-weight:600;font-family:inherit;
+  }
+  #preview{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .preview-open{
+    display:block;width:100%;margin:0;padding:0;border:0;background:none;
+    cursor:pointer;font-family:inherit;appearance:none;
+  }
+  .preview-open span{
+    display:flex;align-items:center;justify-content:center;min-height:56px;margin-top:10px;border-radius:12px;
+    border:2px solid var(--accent);background:var(--card);color:var(--accent);font-size:19px;font-weight:700;
+  }
+  .viewer{
+    position:fixed;inset:0;z-index:45;display:none;flex-direction:column;
+    background:var(--bg);color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none;
+    padding-top:env(safe-area-inset-top,0px);
+  }
+  .viewer.show{display:flex}
+  .viewer-stage{flex:1;min-height:0;position:relative;overflow:hidden;cursor:grab}
+  .viewer-stage canvas{position:absolute;left:0;top:0;transform-origin:0 0;background:#fff;-webkit-touch-callout:none}
+  .viewer-tip{text-align:center;font-size:14px;color:var(--sub);padding:8px 14px 0}
+  .viewer-bar{
+    display:grid;grid-template-columns:1fr 1fr;gap:10px;
+    padding:8px 14px calc(10px + env(safe-area-inset-bottom,0px));
+  }
+  .viewer-bar button{
+    min-height:56px;border-radius:12px;font-size:19px;font-weight:700;cursor:pointer;font-family:inherit;
+    border:2px solid var(--accent);background:var(--card);color:var(--accent);
+  }
+  .viewer-bar button.main{background:var(--navy);border-color:var(--navy);color:#fff}
+  .export-image-wrap{display:none;margin-top:14px}
+  .export-image-wrap.show{display:block}
+  .export-image-title{font-size:15px;font-weight:700;margin-bottom:8px}
+  #exportImage{
+    width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;
+    background:#fff;-webkit-touch-callout:default;
+  }
+  .sticky-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:color-mix(in srgb,var(--card) 94%,transparent);
+    backdrop-filter:blur(8px);border-top:1px solid var(--line);
+    padding:8px 14px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .sticky-inner{
+    max-width:760px;margin:0 auto;display:grid;
+    grid-template-columns:1fr 1fr 1fr;gap:10px;
+  }
+  .sticky-inner button{
+    min-height:52px;min-width:0;padding:8px 4px;border-radius:11px;
+    font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;
+    white-space:nowrap;
+  }
+  .sticky-inner button.sticky-new{
+    background:var(--card);color:var(--accent);border:2px solid var(--accent);
+  }
+  .sticky-inner button.sticky-new:active{background:var(--accent);color:#fff}
+  .sticky-inner button.sticky-export{
+    background:var(--navy);color:#fff;border:2px solid var(--navy);
+  }
+  .sticky-inner button.sticky-export:active{filter:brightness(1.2)}
+  .sticky-inner button.sticky-clear{
+    background:var(--card);color:var(--danger);border:2px solid var(--danger);
+  }
+  .sticky-inner button.sticky-clear:active{background:var(--danger);color:#fff}
+  .pager{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin-bottom:14px;
+  }
+  .pager-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+  .pager-top button{
+    min-height:48px;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit;
+    border:1.5px solid var(--accent);background:transparent;color:var(--accent);
+    font-size:16px;font-weight:700;white-space:nowrap;
+  }
+  .pager-top button:disabled{opacity:.35;cursor:not-allowed}
+  .pager-info{text-align:center;min-width:0}
+  .pager-info b{display:block;font-size:18px}
+  .pager-info span{display:block;font-size:13px;color:var(--sub)}
+  .page-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .page-chip{
+    min-height:44px;padding:8px 14px;border-radius:999px;cursor:pointer;font-family:inherit;
+    border:1.5px solid var(--line);background:var(--input-bg);color:var(--ink);
+    font-size:15px;font-weight:600;
+  }
+  .page-chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .delete-page{
+    display:block;margin:8px 0 0 auto;min-height:40px;padding:6px 4px;cursor:pointer;
+    border:none;background:none;color:var(--danger);font-size:15px;font-weight:600;
+    font-family:inherit;
+  }
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(10,18,32,.55);z-index:50;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-mask.show{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:400px;width:100%}
+  .modal h3{margin:0 0 8px;font-size:19px}
+  .modal p{margin:0 0 18px;color:var(--sub);font-size:15px}
+  .modal .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal button{min-height:52px;border-radius:11px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+  .modal .cancel{border:1.5px solid var(--line);background:transparent;color:var(--ink)}
+  .modal .confirm{border:none;background:var(--danger);color:#fff}
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);
+    background:#14213a;color:#fff;padding:11px 20px;border-radius:999px;font-size:15px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .tip{background:#fff7e0;border:1.5px solid #e6c766;color:#5c4300;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:none}
+  .tip.show{display:block}
+  .tip b{font-size:18px}
+  .tip ol{margin:8px 0;padding-left:22px;font-size:16px;line-height:1.6}
+  .tip p{margin:8px 0;font-size:15px;line-height:1.55}
+  .tip button{min-height:46px;width:100%;border-radius:10px;border:1.5px solid #b08a1e;background:transparent;
+    color:#5c4300;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+  .bk-last{font-size:16px;font-weight:700;margin:0 0 10px}
+  @media (max-width:420px){
+    .sticky-inner{gap:8px}
+    .sticky-inner button{padding:8px 2px;font-size:15px}
+    .pager-top{gap:8px}
+    .pager-top button{padding:8px 10px;font-size:15px}
+    .pager-info b{font-size:17px}
+  }
+  .wrap{padding-top:calc(14px + env(safe-area-inset-top,0px))}
+  .row-card.open{border-color:var(--accent)}
+  .row-top{display:flex;width:100%;gap:10px;align-items:center;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:0;min-height:44px;cursor:pointer}
+  .row-top i{font-style:normal;flex:none;width:30px;height:30px;border-radius:50%;background:var(--label);display:grid;place-items:center;font-weight:700;font-size:15px}
+  .row-top div{flex:1;min-width:0;overflow-wrap:anywhere}
+  .row-top b{display:block;font-size:17px}
+  .row-top small{display:block;font-size:14px;color:var(--sub)}
+  .row-top em{font-style:normal;color:var(--accent);font-size:15px;font-weight:700;flex:none}
+  .row-body{margin-top:14px}
+  .lab{font-size:14px;color:var(--sub);margin-bottom:6px;font-weight:600}
+  .types{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-bottom:14px}
+  .types button{grid-column:span 2;min-height:48px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 16px/1.2 inherit;font-family:inherit;padding:4px;cursor:pointer}
+  .types button:nth-child(-n+2){grid-column:span 3;min-height:58px;font-size:20px;font-weight:700}
+  .types button[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .row-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .row-btns button{min-height:52px;border-radius:11px;font:700 17px/1.2 inherit;font-family:inherit;cursor:pointer;border:2px solid var(--accent);background:var(--card);color:var(--accent)}
+  .row-btns .done{background:var(--navy);border-color:var(--navy);color:#fff}
+  .row-del{display:block;margin:10px 0 0 auto;min-height:44px;border:0;background:none;color:var(--danger);font:600 15px/1.2 inherit;font-family:inherit;cursor:pointer}
+  .note-line{font-size:14px;color:var(--sub);margin:-4px 0 0;grid-column:1/-1}
+  .note-line.warn{color:var(--danger);font-weight:700}
+  .miss{display:none;background:#fff3d1;color:#6b4500;border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:15px}
+  .miss.show{display:block}
+  .sticky-inner.two{grid-template-columns:1fr 1fr}
+  button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="banner">
+    <h1>LOCAL 提卸专用（测试版）</h1>
+    <p>每个 stop 记一条，提还是卸自己选，最后导出表格照片交结算</p>
+  </div>
+
+  <div class="tip" id="homeTip">
+    <b id="tipTitle"></b>
+    <ol id="tipSteps"></ol>
+    <p id="tipMore"></p>
+    <button type="button" id="tipClose">知道了，不再提醒</button>
+  </div>
+
+  <div class="pager" id="pager">
+    <div class="pager-top">
+      <button id="prevPage" type="button">‹ 上一张</button>
+      <div class="pager-info"><b id="pageInfo"></b><span id="pageSub"></span></div>
+      <button id="nextPage" type="button">下一张 ›</button>
+    </div>
+    <button class="delete-page" id="deletePage" type="button">删除这一张</button>
+  </div>
+
+  <section class="card">
+    <h2><span class="no">1</span>表头</h2>
+    <div class="grid">
+      <label class="f full"><span>驾驶员姓名</span>
+        <input id="driver" type="text" autocomplete="off" placeholder="填驾驶员姓名"></label>
+      <label class="f"><span>起始日期</span><input id="start" type="date"></label>
+      <label class="f"><span>结束日期</span><input id="end" type="date"></label>
+    </div>
+    <div class="hint">日期不填也行，表上会自动用第一条和最后一条记录的日期。</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">2</span>每个 stop 记一条</h2>
+    <div id="rows"></div>
+    <button class="add-btn" id="addRow" type="button">＋ 添加一个 stop</button>
+    <div class="hint" id="rowCount"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">3</span>表格和导出</h2>
+    <div class="miss" id="miss"></div>
+    <button type="button" class="preview-open" id="previewOpen" aria-label="全屏看表格"><canvas id="preview" width="1224" height="1584"></canvas><span>全屏预览</span></button>
+    <div class="export-btns" style="margin-top:12px">
+      <button class="exp-btn share" id="sharePhoto" type="button">分享照片</button>
+      <button class="exp-btn save" id="savePhoto" type="button">保存到本地</button>
+    </div>
+    <div class="hint">金额不在表上，表右边留了空白，给会计写。</div>
+    <div class="export-image-wrap" id="exportImageWrap">
+      <div class="export-image-title">导出的照片（长按也可以存）</div>
+      <div id="exportImageHolder"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="no">4</span>备份记录</h2>
+    <p class="bk-last" id="bkLast"></p>
+    <div class="export-btns">
+      <button class="exp-btn share" id="bkSave" type="button">备份全部</button>
+      <button class="exp-btn save" id="bkLoad" type="button">从备份恢复</button>
+    </div>
+    <input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json" style="display:none">
+    <div class="hint">记录只存在这台手机里。换手机前先备份，把文件发给自己微信，到新手机上点「从备份恢复」。</div>
+  </section>
+</div>
+
+<div class="sticky-bar"><div class="sticky-inner two">
+  <button id="stickyNew" class="sticky-new" type="button">开新的一张</button>
+  <button id="stickyExport" class="sticky-export" type="button">看表格 / 导出</button>
+</div></div>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-label="表格大图">
+  <div class="viewer-stage" id="viewerStage"><canvas id="viewerCanvas"></canvas></div>
+  <div class="viewer-tip">双指放大，按住拖动</div>
+  <div class="viewer-bar">
+    <button type="button" id="viewerZoom">放大</button>
+    <button type="button" class="main" id="viewerClose">关掉</button>
+  </div>
+</div>
+
+<div class="modal-mask" id="modalMask"><div class="modal">
+  <h3 id="modalTitle">确认</h3><p id="modalText"></p>
+  <div class="btns">
+    <button class="cancel" id="modalCancel" type="button">取消</button>
+    <button class="confirm" id="modalConfirm" type="button">确定</button>
+  </div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* 一张表 = 表头 + 最多 25 条 stop。不算钱，金额由会计处理。
+   localStorage 存 {v:1, current, pages:[{driver,start,end,rows:[...]}]} */
+var LS_KEY = "ca-local-record";
+var MAX_ROWS = 25, FREE_MIN = 180; // 每趟前 3 小时等时免费
+var TYPES = ["提货","卸货","提空柜","放空柜","换柜","提满柜","放满柜","空跑"];
+var ROW_KEYS = ["date","truck","trailer","type","no","zip","miles","tin","tout","ot","note"];
+var pages = [], currentPage = 0, state = null, openRow = null;
+
+function $(id){ return document.getElementById(id); }
+function pad2(n){ return (n < 10 ? "0" : "") + n; }
+function today(){ var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+function blankRow(){ var r = {}; ROW_KEYS.forEach(function(k){ r[k] = ""; }); return r; }
+function blankPage(driver){ return {driver: driver || "", start:"", end:"", rows:[]}; }
+/* 日期、车头号、柜子号是自动带出来的，只有这些不算填过 */
+function isRowEmpty(r){ return !["type","no","zip","miles","tin","tout","ot","note"].some(function(k){ return String(r[k]).trim(); }); }
+function isPageEmpty(p){ return !p.start && !p.end && p.rows.every(isRowEmpty); }
+function sanitizePage(p){
+  p = p && typeof p === "object" ? p : {};
+  var out = blankPage();
+  ["driver","start","end"].forEach(function(k){ out[k] = p[k] == null ? "" : String(p[k]); });
+  (Array.isArray(p.rows) ? p.rows : []).slice(0, MAX_ROWS).forEach(function(x){
+    var r = blankRow();
+    ROW_KEYS.forEach(function(k){ if(x && x[k] != null) r[k] = String(x[k]); });
+    if(TYPES.indexOf(r.type) < 0) r.type = "";
+    out.rows.push(r);
+  });
+  return out;
+}
+function loadState(){
+  try{
+    var s = JSON.parse(localStorage.getItem(LS_KEY));
+    if(s && Array.isArray(s.pages) && s.pages.length){
+      pages = s.pages.map(sanitizePage);
+      currentPage = Math.min(Math.max(0, s.current | 0), pages.length - 1);
+    }
+  }catch(e){}
+  if(!pages.length) pages = [blankPage()];
+  state = pages[currentPage];
+}
+var saveWarned = false;
+function saveState(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify({v:1, current:currentPage, pages:pages})); }
+  catch(e){ if(!saveWarned){ saveWarned = true; toast("这个浏览器存不了记录，请换手机自己的浏览器打开"); } }
+}
+function xmlEsc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+var toastTimer = null;
+function toast(msg){
+  $("toast").textContent = msg; $("toast").classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ $("toast").classList.remove("show"); }, 2600);
+}
+function fmtDate(iso){ var p = String(iso).split("-"); return p.length === 3 ? p[1] + "/" + p[2] + "/" + p[0] : ""; }
+function shortDate(iso){ var p = String(iso).split("-"); return p.length === 3 ? (+p[1]) + "月" + (+p[2]) + "号" : ""; }
+
+/* ---- 等时 ---- */
+function mins(t){ var m = /^(\d\d):(\d\d)/.exec(t || ""); return m ? m[1]*60 + +m[2] : null; }
+function waitMin(r){
+  var a = mins(r.tin), b = mins(r.tout);
+  if(a === null || b === null) return null;
+  return b >= a ? b - a : b + 1440 - a; // 离开时间更早，就是过了半夜
+}
+function fmtDur(m){ var h = Math.floor(m/60), x = m % 60; return (h ? h + "小时" : "") + (x || !h ? x + "分" : ""); }
+function autoOver(r){ var w = waitMin(r); return w !== null && w > FREE_MIN ? fmtDur(w - FREE_MIN) : ""; }
+function overOf(r){ return r.ot.trim() || autoOver(r); }
+function waitText(r){ return r.tin || r.tout ? (r.tin || "__") + "-" + (r.tout || "__") : ""; }
+function waitHint(r){
+  var w = waitMin(r);
+  if(w === null) return {t:"没等就不用填。前 3 小时免费，超出的自动算。", warn:false};
+  var next = mins(r.tout) < mins(r.tin) ? "（到第二天）" : "";
+  return w > FREE_MIN ? {t:"共等 " + fmtDur(w) + next + "，超时 " + fmtDur(w - FREE_MIN) + "。记得在群里特别备注。", warn:true}
+                      : {t:"共等 " + fmtDur(w) + next + "，没超过 3 小时。", warn:false};
+}
+function mileHint(r){
+  var n = parseFloat(r.miles);
+  return n > 0 && n <= 35 ? "35 迈以内不用填，可以清掉。" : "";
+}
+
+/* 按日期从早到晚；同一天按填的先后；没填日期的放最后 */
+function sorted(rows){
+  return rows.map(function(r,i){ return {r:r,i:i}; }).sort(function(x,y){
+    var p = x.r.date || "9999", q = y.r.date || "9999"; return p < q ? -1 : p > q ? 1 : x.i - y.i;
+  }).map(function(x){ return x.r; });
+}
+function sortRows(){ state.rows = sorted(state.rows); pages[currentPage].rows = state.rows; }
+/* 这里不能动 state.rows 的顺序：正在填的时候卡片还没重排 */
+function printRows(){ return sorted(state.rows).filter(function(r){ return !isRowEmpty(r); }); }
+
+/* ================= 画表格：位置照公司原表（Letter 612×792） ================= */
+var FONT = "Arial,'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans CJK SC',sans-serif";
+var COLS = [28.8,48.5,89.5,137.7,188.4,246.7,310,412.3,480.7,535];
+var TOP = 102.7, HEAD = 137, BODY = 164.4, ROW_H = 22.35, BLUE = "#1f4e79";
+var pageH = 792;
+function drawForm(canvas, scale){
+  var rows = printRows(), bottom = BODY + ROW_H * MAX_ROWS;
+  var ctx = canvas.getContext("2d");
+  function font(size, bold){ ctx.font = (bold ? "bold " : "") + size + "px " + FONT; }
+  /* 备注先排好行，写多了就把备注框加高，不缩成看不清 */
+  font(8.5);
+  var notes = [], cur = "";
+  rows.map(function(r,i){ return r.note.trim() ? "第" + (i+1) + "行：" + r.note.trim().replace(/\s+/g," ") : ""; })
+    .filter(Boolean).join("；  ").split("").forEach(function(ch){
+      if(ctx.measureText(cur + ch).width > 440 && cur){ notes.push(cur); cur = ""; }
+      cur += ch;
+    });
+  if(cur) notes.push(cur);
+  var noteH = Math.max(34.5, notes.length * 11.5 + 8);
+  pageH = Math.max(792, bottom + noteH + 30);
+  canvas.width = Math.round(612 * scale); canvas.height = Math.round(pageH * scale);
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0,0,612,pageH);
+  ctx.textBaseline = "middle";
+  function put(t, x, y, size, o){
+    o = o || {}; t = String(t); font(size, o.bold);
+    while(o.max && size > 3.5 && ctx.measureText(t).width > o.max){ size -= 0.25; font(size, o.bold); }
+    ctx.fillStyle = o.color || "#000"; ctx.textAlign = o.left ? "left" : "center"; ctx.fillText(t, x, y);
+  }
+  put("INDIVIDUAL  VEHICLE  DISTANCE  RECORDS  ( IVDRs)", 291, 72, 11, {bold:1,color:"#d8232a",max:300});
+  put("个人行车记录表（CA LOCAL）", 325, 92, 12.5, {bold:1});
+  ctx.strokeStyle = BLUE;
+  function line(x0,y0,x1,y1,w){ ctx.lineWidth = w || 0.8; ctx.beginPath(); ctx.moveTo(x0,y0); ctx.lineTo(x1,y1); ctx.stroke(); }
+  var L = COLS[0], R = COLS[9], i;
+  line(L,HEAD,R,HEAD); line(310,TOP,310,HEAD); line(412.3,TOP,412.3,HEAD);
+  for(i = 0; i <= MAX_ROWS; i++) line(L, BODY + i*ROW_H, R, BODY + i*ROW_H);
+  COLS.slice(1,9).forEach(function(x,k){ line(x, k === 0 ? BODY : HEAD, x, bottom); });
+  ctx.lineWidth = 1.5; ctx.strokeRect(L, TOP, R-L, bottom + noteH - TOP);
+
+  var ds = rows.map(function(r){ return r.date; }).filter(Boolean);
+  [["DRIVER NAME:","驾驶员姓名：",32,state.driver,100,205],
+   ["STARTING DATE:","起始日期：",313,fmtDate(state.start || ds[0] || ""),358,52],
+   ["ENDING DATE:","结束日期：",417,fmtDate(state.end || ds[ds.length-1] || ""),466,66]].forEach(function(h){
+    put(h[0], h[2], 110, 7.6, {bold:1,color:BLUE,left:1});
+    put(h[1], h[2], 123, 9, {bold:1,left:1});
+    put(h[3], h[4], 123, 10.5, {left:1,max:h[5]});
+  });
+  [[L,89.5,"DATE","日期"],[89.5,137.7,"TRUCK#","车头号"],[137.7,188.4,"TRAILER","柜子号"],[188.4,246.7,"P/D #","货号"],
+   [246.7,310,"LOAD ZIP","提卸地邮编"],[310,412.3,"SINGLE TRIP MILE","OVER 35 单程超35迈"],[412.3,480.7,"IN&OUT TIME","如有等时时段"],
+   [480.7,535,"OVERTIME","超时时长"]].forEach(function(h){
+    var x = (h[0]+h[1])/2, m = h[1]-h[0]-3;
+    put(h[2], x, 144, 7.8, {bold:1,color:BLUE,max:m}); put(h[3], x, 156, 9, {bold:1,max:m});
+  });
+  for(i = 0; i < MAX_ROWS; i++){
+    var y = BODY + (i + 0.5) * ROW_H, r = rows[i];
+    put(i+1, (COLS[0]+COLS[1])/2, y, 9.5);
+    if(!r) continue;
+    var d = r.date.split("-");
+    [d.length === 3 ? d[1] + "/" + d[2] : "", r.truck, r.trailer, null, r.zip, r.miles, waitText(r), overOf(r)].forEach(function(t,k){
+      if(t) put(t.trim(), (COLS[k+1]+COLS[k+2])/2, y, 9.5, {max:COLS[k+2]-COLS[k+1]-4});
+    });
+    /* 货号格：上面写提还是卸，下面写货号 */
+    var cx = (COLS[4]+COLS[5])/2, no = r.no.trim();
+    if(r.type) put(r.type, cx, no ? y - 5 : y, no ? 8 : 9.5, {bold:1});
+    if(no) put(no, cx, r.type ? y + 5 : y, 9, {max:55});
+  }
+  put("NOTE 备注", 31, bottom + 11, 9, {bold:1,left:1});
+  notes.forEach(function(t,k){ put(t, 86, bottom + 10 + k*11.5, 8.5, {left:1}); });
+  return canvas;
+}
+var previewTimer = null;
+function renderPreview(){ clearTimeout(previewTimer); previewTimer = setTimeout(function(){ drawForm($("preview"), 2); }, 120); }
+
+/* ================= 导出照片 ================= */
+function buildPng(){
+  var b = atob(drawForm(document.createElement("canvas"), 3).toDataURL("image/png").split(",")[1]), out = new Uint8Array(b.length);
+  for(var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i);
+  return out;
+}
+var exportImageUrl = null;
+function hideExportImage(){ // 内容改过，旧照片作废，免得发错
+  if(!exportImageUrl) return;
+  $("exportImageWrap").classList.remove("show"); $("exportImageHolder").innerHTML = "";
+  URL.revokeObjectURL(exportImageUrl); exportImageUrl = null;
+}
+function isIOS(){
+  var ua = navigator.userAgent || "";
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+function download(blob, filename){
+  var url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+}
+function exportPhoto(mode){
+  redrawNow();
+  if(!printRows().length){ toast("还没有记录，先添加一个 stop"); return; }
+  var name = "CA-LOCAL-" + (state.start || printRows()[0].date || today()).replace(/-/g,"") + ".png";
+  var blob = new Blob([buildPng()], {type:"image/png"}), file = null;
+  hideExportImage();
+  exportImageUrl = URL.createObjectURL(blob);
+  var img = document.createElement("img"); img.id = "exportImage"; img.alt = name; img.src = exportImageUrl;
+  $("exportImageHolder").appendChild(img); $("exportImageWrap").classList.add("show");
+  function show(msg){ $("exportImageWrap").scrollIntoView({behavior:"smooth",block:"start"}); toast(msg); }
+  try{ file = new File([blob], name, {type:"image/png"}); }catch(e){}
+  var can = !!(file && navigator.share && navigator.canShare && navigator.canShare({files:[file]}));
+  if(can && (mode === "share" || isIOS())){
+    navigator.share({files:[file]}).catch(function(err){
+      if(err && err.name === "AbortError"){ show("已取消，照片在下面"); return; }
+      download(blob, name); show("照片在下面，长按可以存");
+    });
+    return;
+  }
+  download(blob, name); show("照片在下面，长按也可以存");
+}
+
+/* ================= 每个 stop 的卡片 ================= */
+function rowTitle(r){ return [shortDate(r.date), r.type || "没选提还是卸"].filter(Boolean).join(" · "); }
+function rowSub(r){
+  return [r.no && "货号 " + r.no, r.zip && "邮编 " + r.zip, r.truck && "车头 " + r.truck, r.trailer && "柜子 " + r.trailer,
+    overOf(r) && "超时 " + overOf(r)].filter(Boolean).join("，") || "还没填";
+}
+function field(label, k, attrs, r, cls){
+  return '<label class="f ' + (cls || "") + '"><span>' + label + '</span><input data-k="' + k + '" ' + attrs + ' autocomplete="off" value="' + xmlEsc(r[k]) + '"></label>';
+}
+function renderRows(){
+  sortRows();
+  $("rows").innerHTML = state.rows.map(function(r,i){
+    var open = r === openRow, caps = 'type="text" autocapitalize="characters" ';
+    return '<div class="row-card' + (open ? " open" : "") + '" data-i="' + i + '">' +
+      '<button type="button" class="row-top" data-act="toggle" aria-expanded="' + open + '"><i>' + (i+1) + '</i><div><b></b><small></small></div><em>' + (open ? "收起" : "修改") + '</em></button>' +
+      (!open ? "" : '<div class="row-body"><div class="lab">这个 stop 是提还是卸</div><div class="types" role="group" aria-label="提还是卸">' +
+        TYPES.map(function(t){ return '<button type="button" data-type="' + t + '" aria-pressed="' + (r.type === t) + '">' + t + '</button>'; }).join("") + '</div>' +
+      '<div class="grid">' +
+        field("货号 P/D #", "no", caps + 'placeholder="这个 stop 的货号"', r) +
+        field("提卸地邮编", "zip", 'type="text" inputmode="numeric" maxlength="10" placeholder="如 91710"', r) +
+        field("车头号", "truck", caps + 'placeholder="车头号码"', r) +
+        field("柜子号", "trailer", caps + 'placeholder="柜子号码"', r) +
+        field("日期", "date", 'type="date"', r) +
+        field("单程迈数 <em>（超35才填）</em>", "miles", 'type="text" inputmode="decimal" placeholder="没超不填"', r) +
+        '<p class="note-line warn" data-role="mile"></p>' +
+        field("等时开始 <em>（调度通知）</em>", "tin", 'type="time"', r) +
+        field("等时结束 <em>（离开）</em>", "tout", 'type="time"', r) +
+        '<p class="note-line" data-role="wait"></p>' +
+        field("超时时长 <em>（自动算，要改就直接填）</em>", "ot", 'type="text"', r, "full") +
+        field("备注 <em>（可空）</em>", "note", 'type="text" placeholder="如 送修车、对接、周末倒柜子"', r, "full") +
+      '</div><div class="row-btns"><button type="button" data-act="copy">复制发群</button><button type="button" class="done" data-act="toggle">填好了</button></div>' +
+      '<button type="button" class="row-del" data-act="del">删除这一条</button></div>') + '</div>';
+  }).join("");
+  refresh();
+}
+/* 只改文字，不重建输入框，键盘和日期框才不会被收掉 */
+function refresh(){
+  var cards = $("rows").children, n = state.rows.length;
+  state.rows.forEach(function(r,i){
+    var c = cards[i]; if(!c) return;
+    c.querySelector("b").textContent = rowTitle(r); c.querySelector("small").textContent = rowSub(r);
+    var w = c.querySelector('[data-role="wait"]'); if(!w) return;
+    var h = waitHint(r), m = mileHint(r), me = c.querySelector('[data-role="mile"]');
+    w.textContent = h.t; w.classList.toggle("warn", h.warn);
+    me.textContent = m; me.hidden = !m;
+    c.querySelector('[data-k="ot"]').placeholder = autoOver(r) || "没超时就空着";
+  });
+  $("rowCount").textContent = n >= MAX_ROWS ? "这张满 25 行了，点下面「开新的一张」。" : "已记 " + n + " 条，一张最多 25 条。新的一条会带出上一条的车头号和柜子号。";
+  $("addRow").disabled = n >= MAX_ROWS;
+  var bad = [];
+  state.rows.filter(function(r){ return !isRowEmpty(r); }).forEach(function(r){
+    var lack = [];
+    if(!r.type) lack.push("提还是卸");
+    if(!r.date) lack.push("日期");
+    if(!r.no.trim() && ["","提货","卸货","换柜"].indexOf(r.type) >= 0) lack.push("货号");
+    if(!r.zip.trim()) lack.push("邮编");
+    if(!r.tin !== !r.tout) lack.push(r.tin ? "等时结束" : "等时开始");
+    if(lack.length) bad.push("第 " + (state.rows.indexOf(r)+1) + " 条没填：" + lack.join("、"));
+  });
+  $("miss").innerHTML = bad.slice(0,5).map(function(t){ return "<div>" + t + "</div>"; }).join("") + (bad.length > 5 ? "<div>还有 " + (bad.length-5) + " 条没填全</div>" : "");
+  $("miss").classList.toggle("show", !!bad.length);
+  $("pager").style.display = pages.length > 1 ? "" : "none";
+  $("pageInfo").textContent = "第 " + (currentPage+1) + " 张 / 共 " + pages.length + " 张";
+  var ds = state.rows.map(function(r){ return r.date; }).filter(Boolean).sort();
+  $("pageSub").textContent = ds.length ? shortDate(ds[0]) + " 到 " + shortDate(ds[ds.length-1]) : "还没有记录";
+  $("prevPage").disabled = currentPage <= 0; $("nextPage").disabled = currentPage >= pages.length - 1;
+  renderPreview();
+}
+/* iPhone 的日期框、时间框弹着时只存数据，关掉后再刷新显示 */
+var redrawLater = false;
+function picking(){ var a = document.activeElement; return isIOS() && !!a && (a.type === "date" || a.type === "time"); }
+function redrawNow(){ if(redrawLater){ redrawLater = false; refresh(); } }
+document.addEventListener("focusout", function(){ setTimeout(function(){ if(!picking()) redrawNow(); }, 0); });
+function changed(){ saveState(); hideExportImage(); if(picking()) redrawLater = true; else refresh(); }
+function renderCurrentPage(){
+  redrawLater = false; hideExportImage(); openRow = null;
+  ["driver","start","end"].forEach(function(k){ $(k).value = state[k]; });
+  renderRows(); saveState();
+}
+function switchPage(i){
+  if(i < 0 || i >= pages.length) return;
+  currentPage = i; state = pages[i]; renderCurrentPage();
+}
+
+/* ================= 复制发群 ================= */
+function rowText(r){
+  var a = [], over = overOf(r);
+  a.push([shortDate(r.date), r.type].filter(Boolean).join(" "));
+  if(r.truck || r.trailer) a.push([r.truck && "车头 " + r.truck, r.trailer && "柜子 " + r.trailer].filter(Boolean).join("，"));
+  if(r.no) a.push("货号 " + r.no);
+  if(r.zip) a.push("邮编 " + r.zip);
+  if(r.miles) a.push("单程 " + r.miles + " 迈");
+  if(waitText(r)) a.push("等时 " + waitText(r));
+  if(over) a.push("【超时】" + over);
+  if(r.note) a.push("备注：" + r.note);
+  return a.filter(Boolean).join("\n");
+}
+function copyText(t){
+  function old(){
+    var ta = document.createElement("textarea"), ok = false; ta.value = t; ta.readOnly = true;
+    ta.style.cssText = "position:fixed;top:0;opacity:0"; document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+    try{ ok = document.execCommand("copy"); }catch(e){}
+    ta.remove(); toast(ok ? "已复制，去微信粘贴就行" : "复制没成功，请再点一次");
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(function(){ toast("已复制，去微信粘贴就行"); }, old);
+  else old();
+}
+
+/* ================= 确认弹窗 ================= */
+var modalCb = null;
+function confirmModal(title, text, cb){ $("modalTitle").textContent = title; $("modalText").textContent = text; modalCb = cb; $("modalMask").classList.add("show"); }
+function closeModal(){ $("modalMask").classList.remove("show"); modalCb = null; }
+$("modalCancel").addEventListener("click", closeModal);
+$("modalConfirm").addEventListener("click", function(){ var cb = modalCb; closeModal(); if(cb) cb(); });
+$("modalMask").addEventListener("click", function(e){ if(e.target === $("modalMask")) closeModal(); });
+
+/* ================= 事件 ================= */
+["driver","start","end"].forEach(function(k){
+  ["input","change"].forEach(function(ev){ $(k).addEventListener(ev, function(){ state[k] = $(k).value; changed(); }); });
+});
+["input","change"].forEach(function(ev){
+  $("rows").addEventListener(ev, function(e){
+    var k = e.target.dataset.k, c = e.target.closest(".row-card"); if(!k || !c || !openRow) return;
+    openRow[k] = e.target.value; // 展开的只有一条，改的就是它
+    changed();
+  });
+});
+$("rows").addEventListener("click", function(e){
+  var b = e.target.closest("button"); if(!b) return;
+  var card = b.closest(".row-card"), r = state.rows[+card.dataset.i];
+  if(card.classList.contains("open")) r = openRow;
+  if(b.dataset.type){
+    r.type = r.type === b.dataset.type ? "" : b.dataset.type;
+    card.querySelectorAll("[data-type]").forEach(function(x){ x.setAttribute("aria-pressed", x.dataset.type === r.type); });
+    changed(); return;
+  }
+  var act = b.dataset.act;
+  if(act === "copy") copyText(rowText(r));
+  if(act === "toggle"){
+    var opening = openRow !== r; openRow = opening ? r : null; redrawLater = false; renderRows(); saveState();
+    var el = $("rows").children[state.rows.indexOf(r)];
+    if(el) el.scrollIntoView({block: opening ? "start" : "nearest"});
+  }
+  if(act === "del") confirmModal("删除这一条？", rowTitle(r) + "，删了找不回来。", function(){
+    state.rows.splice(state.rows.indexOf(r), 1); openRow = null; hideExportImage(); renderRows(); saveState();
+  });
+});
+$("addRow").addEventListener("click", function(){
+  if(state.rows.length >= MAX_ROWS) return;
+  var r = blankRow(), last = openRow || state.rows[state.rows.length-1];
+  r.date = today();
+  if(last){ r.truck = last.truck; r.trailer = last.trailer; }
+  state.rows.push(r); openRow = r; hideExportImage(); renderRows(); saveState();
+  $("rows").children[state.rows.indexOf(r)].scrollIntoView({block:"start"});
+});
+$("prevPage").addEventListener("click", function(){ switchPage(currentPage-1); });
+$("nextPage").addEventListener("click", function(){ switchPage(currentPage+1); });
+$("stickyNew").addEventListener("click", function(){
+  if(isPageEmpty(state)){ toast("这一张还是空的，直接填就行"); return; }
+  confirmModal("开新的一张？", "现在这张会留着，随时可以翻回来看。", function(){
+    pages.push(blankPage(state.driver)); switchPage(pages.length-1); window.scrollTo(0,0);
+  });
+});
+$("stickyExport").addEventListener("click", function(){ $("miss").parentNode.scrollIntoView({behavior:"smooth",block:"start"}); });
+$("deletePage").addEventListener("click", function(){
+  confirmModal("删除这一张？", "第 " + (currentPage+1) + " 张上的 " + state.rows.length + " 条记录都会删掉，找不回来。", function(){
+    pages.splice(currentPage, 1); if(!pages.length) pages = [blankPage()];
+    switchPage(Math.min(currentPage, pages.length-1));
+  });
+});
+$("sharePhoto").addEventListener("click", function(){ exportPhoto("share"); });
+$("savePhoto").addEventListener("click", function(){ exportPhoto("save"); });
+
+/* ================= 备份和恢复 ================= */
+(function () {
+  var MARK = LS_KEY + "-backup";
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function showLast() {
+    var t = null;
+    try { t = localStorage.getItem(MARK); } catch (e) {}
+    $("bkLast").textContent = t ? "上次备份：" + t : "还没有备份过";
+  }
+  function savePages() { return pages.filter(function (p) { return !isPageEmpty(p); }); }
+  $("bkSave").addEventListener("click", function () {
+    var list = savePages();
+    if (!list.length) { toast("还没有填过内容，不用备份"); return; }
+    var d = new Date();
+    var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + "-" + pad(d.getHours()) + pad(d.getMinutes());
+    var name = "CA-LOCAL备份-" + stamp + ".txt";
+    var text = JSON.stringify({ app: "ca-local-backup", v: 1, saved: d.toISOString(), pages: list });
+    var blob = new Blob([text], { type: "text/plain" }), file = null;
+    function done() {
+      try { localStorage.setItem(MARK, (d.getMonth() + 1) + "月" + d.getDate() + "号 " + pad(d.getHours()) + ":" + pad(d.getMinutes()) + "，共 " + list.length + " 张"); } catch (e) {}
+      showLast(); toast("备份好了，共 " + list.length + " 张");
+    }
+    try { file = new File([blob], name, { type: "text/plain" }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+      navigator.share({ files: [file] }).then(done, function (err) {
+        if (err && err.name === "AbortError") { toast("已取消，没有备份"); return; }
+        download(blob, name); done();
+      });
+      return;
+    }
+    download(blob, name); done();
+  });
+  $("bkLoad").addEventListener("click", function () { $("bkFile").click(); });
+  $("bkFile").addEventListener("change", function (e) {
+    var file = e.target.files[0]; e.target.value = "";
+    if (!file) return;
+    var r = new FileReader();
+    r.onerror = function () { toast("这个文件打不开"); };
+    r.onload = function () {
+      var s = null;
+      try { s = JSON.parse(String(r.result).replace(/^\uFEFF/, "")); } catch (err) {}
+      if (!s || s.app !== "ca-local-backup" || !Array.isArray(s.pages)) { toast("这不是 CA LOCAL 的备份文件，请重新选"); return; }
+      function key(p) { // 空行不算，内容一样就是同一页
+        return JSON.stringify([p.driver, p.start, p.end, p.rows.filter(function (x) { return !isRowEmpty(x); })]);
+      }
+      var have = {}; pages.forEach(function (p) { have[key(p)] = true; });
+      var add = [], same = 0;
+      s.pages.map(sanitizePage).forEach(function (p) {
+        if (isPageEmpty(p)) return;
+        if (have[key(p)]) { same++; return; }
+        have[key(p)] = true; add.push(p);
+      });
+      if (!add.length) { toast("备份里的 " + same + " 张，手机里都有，不用恢复"); return; }
+      confirmModal("恢复 " + add.length + " 张记录？", "会把备份里的 " + add.length + " 张加到现有的后面，现有的记录不动。" +
+        (same ? "另外 " + same + " 张手机里已经有了，不重复加。" : ""), function () {
+        pages = pages.filter(function (p) { return !isPageEmpty(p); }).concat(add);
+        currentPage = pages.length - add.length;
+        state = pages[currentPage];
+        renderCurrentPage();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        toast("已恢复 " + add.length + " 张");
+      });
+    };
+    r.readAsText(file);
+  });
+  showLast();
+
+  /* ================= 放到主屏幕的提醒 ================= */
+  var TIP = LS_KEY + "-hometip", ua = navigator.userAgent || "", installed = false, seen = null;
+  try {
+    installed = !!(window.top.navigator.standalone || window.top.matchMedia("(display-mode: standalone)").matches);
+  } catch (e) {}
+  try { seen = localStorage.getItem(TIP); } catch (e) {}
+  var steps = null, title = "把它放到手机主屏幕，记录更不容易丢", more = "";
+  if (/MicroMessenger/i.test(ua)) {
+    title = "请换成手机自己的浏览器打开";
+    steps = ["点右上角的三个点", isIOS() ? "第一排往左滑，点「用默认浏览器打开」" : "点带「浏览器打开」的那个", "以后都从那里打开，记录才在同一个地方"];
+    more = "在微信里填的，换了浏览器会看不到。";
+  } else if (isIOS()) {
+    steps = ["点网址左边的三条横线，再点「共享」。有的手机是网址右边的三个点，或者最下面的方框箭头", "点「查看更多」，找到「添加到主屏幕」，再点「添加」", "以后都从主屏幕的图标打开"];
+    more = "太久没打开这个网页，苹果可能会清掉存在 Safari 里的记录，放到主屏幕会安全很多。";
+  } else if (/Android/i.test(ua)) {
+    steps = ["点浏览器右上角的三个点", "选「添加到主屏幕」", "以后都从主屏幕的图标打开"];
+    more = "放到主屏幕，下次好找，也不容易被清理掉。";
+  }
+  if (steps && !installed && !seen) {
+    if (savePages().length || (function () { try { return /"(type|driver|no)":"[^"]/.test(localStorage.getItem(LS_KEY) || ""); } catch (e) { return false; } })()) {
+      more += "已经填过的记录不一定会跟过去：先到下面点「备份全部」，从新的地方打开后再点「从备份恢复」。";
+    }
+    $("tipTitle").textContent = title;
+    $("tipSteps").innerHTML = steps.map(function (x) { return "<li>" + xmlEsc(x) + "</li>"; }).join("");
+    $("tipMore").textContent = more;
+    $("homeTip").classList.add("show");
+  }
+  $("tipClose").addEventListener("click", function () {
+    try { localStorage.setItem(TIP, "1"); } catch (e) {}
+    $("homeTip").classList.remove("show");
+  });
+})();
+
+/* ================= 表格预览全屏看 ================= */
+(function () {
+  var box = $("viewer"), stage = $("viewerStage"), cv = $("viewerCanvas");
+  var W = 612, H = 792, MAX = 5; // 表格一页的宽高；最多放大到整张大小的 5 倍
+  var fit = 1, z = 1, x = 0, y = 0, fingers = {}, moved = 0, lastTap = null;
+  function isOpen() { return box.classList.contains("show"); }
+  function place() { // 不让表格被拖出屏幕；比屏幕小的方向居中
+    var sw = stage.clientWidth, sh = stage.clientHeight, w = W * fit * z, h = H * fit * z;
+    x = w <= sw ? (sw - w) / 2 : Math.min(0, Math.max(sw - w, x));
+    y = h <= sh ? (sh - h) / 2 : Math.min(0, Math.max(sh - h, y));
+    cv.style.transform = "translate(" + x + "px," + y + "px) scale(" + z + ")";
+    $("viewerZoom").textContent = z > 1.05 ? "看整张" : "放大";
+  }
+  function whole() {
+    fit = Math.min(stage.clientWidth / W, stage.clientHeight / H);
+    cv.style.width = W * fit + "px"; cv.style.height = H * fit + "px";
+    z = 1; x = y = 0; place();
+  }
+  function zoomAt(to, px, py) { // 手指下面的那一点放大后还在手指下面
+    to = Math.max(1, Math.min(MAX, to));
+    x = px - (px - x) * to / z; y = py - (py - y) * to / z; z = to; place();
+  }
+  function open() {
+    redrawNow();
+    box.classList.add("show");
+    drawForm(cv, 4); H = pageH;
+    fingers = {}; lastTap = null; whole();
+    /* 安卓按返回键只关掉大图，不离开页面 */
+    if (/Android/i.test(navigator.userAgent || "")) history.pushState({ viewer: 1 }, "");
+  }
+  function hide() { box.classList.remove("show"); cv.width = cv.height = 0; }
+  function close() {
+    if (history.state && history.state.viewer) history.back(); else hide();
+  }
+  window.addEventListener("popstate", function () { if (isOpen()) hide(); });
+  window.addEventListener("resize", function () { if (isOpen()) whole(); });
+  $("previewOpen").addEventListener("click", open);
+  $("viewerClose").addEventListener("click", close);
+  $("viewerZoom").addEventListener("click", function () {
+    if (z > 1.05) whole(); else zoomAt(2.6, stage.clientWidth / 2, 0);
+  });
+
+  function at(e) { var r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+  function pair() { // 两根手指的中点和距离
+    var k = Object.keys(fingers), a = fingers[k[0]], b = fingers[k[1]];
+    return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) || 1 };
+  }
+  stage.addEventListener("pointerdown", function (e) {
+    var n = Object.keys(fingers).length;
+    if (n >= 2) return;
+    if (!n) moved = 0; else moved = 99;
+    fingers[e.pointerId] = at(e);
+    try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  stage.addEventListener("pointermove", function (e) {
+    if (!fingers[e.pointerId]) return;
+    var two = Object.keys(fingers).length === 2, was = two ? pair() : fingers[e.pointerId], p = at(e);
+    fingers[e.pointerId] = p;
+    if (two) {
+      var now = pair();
+      x += now.x - was.x; y += now.y - was.y;
+      zoomAt(z * now.d / was.d, now.x, now.y);
+    } else {
+      moved += Math.abs(p.x - was.x) + Math.abs(p.y - was.y);
+      x += p.x - was.x; y += p.y - was.y; place();
+    }
+  });
+  function lift(e) {
+    if (!fingers[e.pointerId]) return;
+    var p = fingers[e.pointerId]; delete fingers[e.pointerId];
+    if (e.type !== "pointerup" || moved > 12 || Object.keys(fingers).length) { lastTap = null; return; }
+    if (lastTap && e.timeStamp - lastTap.t < 350 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 40) { // 连点两下
+      lastTap = null;
+      if (z > 1.05) whole(); else zoomAt(2.6, p.x, p.y);
+    } else lastTap = { t: e.timeStamp, x: p.x, y: p.y };
+  }
+  stage.addEventListener("pointerup", lift);
+  stage.addEventListener("pointercancel", lift);
+  /* 双指只放大表格，不放大整个网页 */
+  ["gesturestart", "gesturechange", "touchmove"].forEach(function (k) {
+    box.addEventListener(k, function (e) { e.preventDefault(); }, { passive: false });
+  });
+})();
+
+
+/* ================= 启动 ================= */
+loadState();
+renderCurrentPage();
+if (window.top === window && "serviceWorker" in navigator && /^http/.test(location.protocol)) {
+  navigator.serviceWorker.register("./sw.js").catch(function () {});
+}
+</script>
+</body>
+</html>
