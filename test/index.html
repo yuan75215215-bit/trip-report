@@ -1,0 +1,3408 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>测试版 · 行程汇报 · 个人行程记录</title>
+<meta name="description" content="行程汇报 · 个人行程记录：一个链接两个工具，点上面按钮切换，填好一键生成图片和文字版" />
+<meta property="og:title" content="行程汇报 · 个人行程记录" />
+<meta property="og:description" content="一个链接，两个工具：行程汇报表和个人行程记录表，点上面按钮切换。" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://yuan75215215-bit.github.io/trip-report/test/" />
+<meta name="theme-color" content="#1f4e79" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="行程测试版" />
+<link rel="apple-touch-icon" href="app-icon.png" />
+<meta name="robots" content="noindex" />
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column;
+    height: 100vh; height: 100dvh;
+    background: #eef1f5;
+  }
+  .tabs {
+    display: flex; gap: 8px; padding: 8px; padding-top: calc(8px + env(safe-area-inset-top, 0px));
+    background: #ffffff; border-bottom: 2px solid #d5dce5;
+    flex: 0 0 auto;
+  }
+  .tabs button {
+    flex: 1; min-height: 54px; padding: 10px 4px;
+    font-size: 19px; font-weight: 700; line-height: 1.25;
+    border: 2px solid #1f4e79; border-radius: 12px;
+    background: #ffffff; color: #1f4e79;
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .tabs button.active { background: #1f4e79; color: #ffffff; }
+  .frame-wrap { flex: 1 1 auto; min-height: 0; position: relative; }
+  iframe.tool {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    border: 0; display: none; background: #ffffff;
+  }
+  iframe.tool.active { display: block; }
+</style>
+</head>
+<body>
+<nav class="tabs" aria-label="选择工具">
+  <button type="button" id="tab-report" class="active" aria-pressed="true">行程汇报</button>
+  <button type="button" id="tab-ivdr" aria-pressed="false">个人行程记录</button>
+</nav>
+<div class="frame-wrap">
+  <iframe class="tool active" id="frame-report" title="行程汇报表"
+          allow="web-share; clipboard-write"
+          srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;zh-CN&quot;&gt;
+  &lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot; /&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot; /&gt;
+    &lt;meta name=&quot;color-scheme&quot; content=&quot;light dark&quot; /&gt;
+    &lt;link rel=&quot;icon&quot; href=&quot;data:,&quot; /&gt;
+    &lt;title&gt;行程汇报表&lt;/title&gt;
+    &lt;meta name=&quot;description&quot; content=&quot;行程汇报表：填好方向、车头号、柜子、到达时间，一键生成表格图片和文字版&quot; /&gt;
+    &lt;meta property=&quot;og:title&quot; content=&quot;行程汇报表&quot; /&gt;
+    &lt;meta property=&quot;og:description&quot; content=&quot;填好方向、车头号、柜子、到达时间，一键生成表格图片和文字版&quot; /&gt;
+    &lt;meta property=&quot;og:type&quot; content=&quot;website&quot; /&gt;
+    &lt;meta property=&quot;og:url&quot; content=&quot;https://yuan75215215-bit.github.io/trip-report/&quot; /&gt;
+    &lt;style&gt;
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f4;
+        --surface: #ffffff;
+        --surface-2: #f6f8fa;
+        --ink: #17202b;
+        --muted: #5d6b7a;
+        --line: #d3dbe3;
+        --asphalt: #17202b;
+        --amber: #f5b301;
+        --amber-ink: #17202b;
+        --accent: #0b6e63;
+        --accent-soft: #e2f2ef;
+        --paper: #ffffff;
+        --paper-ink: #111820;
+        --paper-line: #111820;
+        --shadow: 0 10px 28px rgba(23, 32, 43, 0.12);
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #10161d;
+          --surface: #1a232e;
+          --surface-2: #212c38;
+          --ink: #f2f5f8;
+          --muted: #a7b4c2;
+          --line: #33414f;
+          --asphalt: #f5b301;
+          --amber: #f5b301;
+          --amber-ink: #17202b;
+          --accent: #35c4b2;
+          --accent-soft: #173832;
+          --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;,
+          &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, sans-serif;
+        font-size: 18px;
+        line-height: 1.45;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      main {
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 20px 16px 40px;
+      }
+      h1 {
+        margin: 4px 0 2px;
+        font-size: 34px;
+        line-height: 1.15;
+        letter-spacing: 0.02em;
+        text-align: center;
+      }
+      .lede {
+        margin: 0 0 20px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 16px;
+      }
+      section { margin-top: 26px; }
+      .section-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 2px 12px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      .section-title .step {
+        flex: 0 0 auto;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: var(--asphalt);
+        color: var(--amber);
+        display: grid;
+        place-items: center;
+        font-size: 16px;
+        font-weight: 800;
+      }
+      @media (prefers-color-scheme: dark) {
+        .section-title .step { color: #17202b; }
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px 16px 6px;
+      }
+      .field { margin-bottom: 18px; }
+      .field &gt; label,
+      .field &gt; .field-label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 17px;
+        font-weight: 700;
+      }
+      .hint {
+        margin: 6px 2px 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .seg {
+        display: grid;
+        gap: 10px;
+      }
+      .seg-2 { grid-template-columns: 1fr 1fr; }
+      .seg-3 { grid-template-columns: 1fr 1fr 1fr; }
+      button {
+        font: inherit;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .seg button {
+        min-height: 60px;
+        padding: 10px 6px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface-2);
+        color: var(--ink);
+        font-size: 20px;
+        font-weight: 700;
+        transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+      }
+      .seg-3 button { font-size: 19px; }
+      .seg button[aria-pressed=&quot;true&quot;] {
+        background: var(--asphalt);
+        border-color: var(--asphalt);
+        color: var(--amber);
+      }
+      @media (prefers-color-scheme: dark) {
+        .seg button[aria-pressed=&quot;true&quot;] { color: #17202b; }
+      }
+      .seg button:active { transform: scale(0.985); }
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .two-col &gt; *, .time-row &gt; * { min-width: 0; }
+      #next-field .two-col { grid-template-columns: 1.12fr 0.88fr; }
+      #next-hour { font-size: 19px; padding-right: 30px; }
+      #next-hour:has(option[value=&quot;&quot;]:checked) { color: var(--muted); font-weight: 500; }
+      input[type=&quot;text&quot;],
+      input[type=&quot;date&quot;],
+      select {
+        width: 100%;
+        min-width: 0;
+        min-height: 58px;
+        padding: 10px 12px;
+        border: 2px solid var(--line);
+        border-radius: 12px;
+        background: var(--surface-2);
+        color: var(--ink);
+        font: inherit;
+        font-size: 21px;
+        font-weight: 600;
+        appearance: none;
+        -webkit-appearance: none;
+      }
+      select {
+        background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%),
+          linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+        background-position: calc(100% - 22px) 55%, calc(100% - 14px) 55%;
+        background-size: 8px 8px;
+        background-repeat: no-repeat;
+        padding-right: 38px;
+      }
+      input:focus,
+      select:focus,
+      button:focus-visible {
+        outline: 3px solid var(--amber);
+        outline-offset: 2px;
+      }
+      input::placeholder { color: var(--muted); font-weight: 500; }
+      .time-row {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 12px;
+        align-items: stretch;
+      }
+      .time-row .seg button { min-height: 58px; }
+      #next-field {
+        border-top: 1px dashed var(--line);
+        padding-top: 16px;
+      }
+      #next-field[hidden] { display: none; }
+
+      /* ---- Preview table: always paper-white, like the exported image ---- */
+      .paper {
+        background: var(--paper);
+        color: var(--paper-ink);
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+        padding: 14px 12px 16px;
+      }
+      table.report {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: clamp(17px, 4.9vw, 24px);
+      }
+      table.report caption {
+        caption-side: top;
+        padding: 4px 0 14px;
+        font-size: clamp(26px, 7.5vw, 34px);
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        color: var(--paper-ink);
+      }
+      table.report th,
+      table.report td {
+        border: 2px solid var(--paper-line);
+        padding: 13px 12px;
+        vertical-align: middle;
+        word-break: break-word;
+      }
+      table.report th {
+        width: 31%;
+        text-align: left;
+        font-weight: 700;
+        background: #f2f4f6;
+        white-space: nowrap;
+        padding-left: 10px;
+        padding-right: 6px;
+      }
+      table.report td { font-weight: 600; }
+      table.report tr[hidden] { display: none; }
+      .check-item { white-space: nowrap; }
+      .check-item + .check-item { margin-left: 12px; }
+      .box { font-size: 1.08em; }
+      .blank { color: #8a949e; letter-spacing: 0.04em; }
+      .next-when { display: block; margin-top: 4px; }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .actions button {
+        min-height: 68px;
+        padding: 12px 8px;
+        border-radius: 14px;
+        font-size: 20px;
+        font-weight: 800;
+        border: 2px solid transparent;
+      }
+      .actions button:active { transform: scale(0.985); }
+      #save-image {
+        background: var(--amber);
+        color: var(--amber-ink);
+      }
+      #copy-text {
+        background: var(--accent);
+        color: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        #copy-text { color: #0b2420; }
+      }
+      .toast {
+        min-height: 28px;
+        margin: 10px 0 0;
+        text-align: center;
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--accent);
+        opacity: 0;
+        transition: opacity 0.15s ease;
+      }
+      .toast.show { opacity: 1; }
+
+      #generated-wrap { margin-top: 6px; }
+      #generated-wrap[hidden] { display: none; }
+      #generated-img {
+        display: block;
+        width: 100%;
+        height: auto;
+        border-radius: 6px;
+        box-shadow: var(--shadow);
+      }
+      .generated-hint {
+        margin: 10px 2px 0;
+        text-align: center;
+        color: var(--muted);
+        font-size: 15px;
+      }
+
+      .text-preview {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 18px 18px;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.55;
+        white-space: pre-wrap;
+        word-break: break-word;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      footer {
+        margin-top: 28px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      @media (max-width: 380px) {
+        .seg-3 button { font-size: 17px; }
+        .actions button { font-size: 18px; }
+        table.report th, table.report td { padding: 11px 9px; }
+        .check-item + .check-item { margin-left: 10px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { transition: none !important; }
+        .seg button:active, .actions button:active { transform: none; }
+      }
+    &lt;/style&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;main&gt;
+      &lt;h1&gt;行程汇报表&lt;/h1&gt;
+      &lt;p class=&quot;lede&quot;&gt;填好后保存图片或复制文字，发给调度。&lt;/p&gt;
+
+      &lt;section aria-labelledby=&quot;fill-title&quot;&gt;
+        &lt;h2 class=&quot;section-title&quot; id=&quot;fill-title&quot;&gt;&lt;span class=&quot;step&quot;&gt;1&lt;/span&gt;填选&lt;/h2&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;span class=&quot;field-label&quot; id=&quot;dir-label&quot;&gt;方向&lt;/span&gt;
+            &lt;div class=&quot;seg seg-2&quot; role=&quot;group&quot; aria-labelledby=&quot;dir-label&quot;&gt;
+              &lt;button type=&quot;button&quot; id=&quot;dir-ca-ga&quot; aria-pressed=&quot;true&quot;&gt;CA → GA&lt;/button&gt;
+              &lt;button type=&quot;button&quot; id=&quot;dir-ga-ca&quot; aria-pressed=&quot;false&quot;&gt;GA → CA&lt;/button&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;two-col&quot;&gt;
+            &lt;div class=&quot;field&quot;&gt;
+              &lt;label for=&quot;truck&quot;&gt;车头号码&lt;/label&gt;
+              &lt;input type=&quot;text&quot; id=&quot;truck&quot; placeholder=&quot;填你的车头号&quot; inputmode=&quot;numeric&quot; autocomplete=&quot;off&quot; /&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;field&quot;&gt;
+              &lt;label for=&quot;container&quot;&gt;柜子&lt;/label&gt;
+              &lt;input type=&quot;text&quot; id=&quot;container&quot; placeholder=&quot;如 99I&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; /&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;label for=&quot;arrival-date&quot;&gt;到达日期&lt;/label&gt;
+            &lt;input type=&quot;date&quot; id=&quot;arrival-date&quot; /&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;span class=&quot;field-label&quot; id=&quot;time-label&quot;&gt;大概时间&lt;/span&gt;
+            &lt;div class=&quot;time-row&quot;&gt;
+              &lt;div class=&quot;seg seg-2&quot; role=&quot;group&quot; aria-labelledby=&quot;time-label&quot;&gt;
+                &lt;button type=&quot;button&quot; id=&quot;ampm-am&quot; aria-pressed=&quot;true&quot;&gt;上午&lt;/button&gt;
+                &lt;button type=&quot;button&quot; id=&quot;ampm-pm&quot; aria-pressed=&quot;false&quot;&gt;下午&lt;/button&gt;
+              &lt;/div&gt;
+              &lt;select id=&quot;arrival-hour&quot; aria-label=&quot;到达小时&quot;&gt;
+                &lt;option value=&quot;1&quot;&gt;1点&lt;/option&gt;
+                &lt;option value=&quot;2&quot;&gt;2点&lt;/option&gt;
+                &lt;option value=&quot;3&quot;&gt;3点&lt;/option&gt;
+                &lt;option value=&quot;4&quot;&gt;4点&lt;/option&gt;
+                &lt;option value=&quot;5&quot;&gt;5点&lt;/option&gt;
+                &lt;option value=&quot;6&quot;&gt;6点&lt;/option&gt;
+                &lt;option value=&quot;7&quot;&gt;7点&lt;/option&gt;
+                &lt;option value=&quot;8&quot;&gt;8点&lt;/option&gt;
+                &lt;option value=&quot;9&quot;&gt;9点&lt;/option&gt;
+                &lt;option value=&quot;10&quot; selected&gt;10点&lt;/option&gt;
+                &lt;option value=&quot;11&quot;&gt;11点&lt;/option&gt;
+                &lt;option value=&quot;12&quot;&gt;12点&lt;/option&gt;
+              &lt;/select&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;field&quot;&gt;
+            &lt;span class=&quot;field-label&quot; id=&quot;run-label&quot;&gt;连跑？&lt;/span&gt;
+            &lt;div class=&quot;seg seg-3&quot; role=&quot;group&quot; aria-labelledby=&quot;run-label&quot;&gt;
+              &lt;button type=&quot;button&quot; id=&quot;run-yes&quot; aria-pressed=&quot;false&quot;&gt;连跑&lt;/button&gt;
+              &lt;button type=&quot;button&quot; id=&quot;run-no&quot; aria-pressed=&quot;true&quot;&gt;不连跑&lt;/button&gt;
+              &lt;button type=&quot;button&quot; id=&quot;run-unknown&quot; aria-pressed=&quot;false&quot;&gt;还不确定&lt;/button&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+
+          &lt;div class=&quot;field&quot; id=&quot;next-field&quot;&gt;
+            &lt;label for=&quot;next-date&quot;&gt;下一趟几时出&lt;/label&gt;
+            &lt;div class=&quot;two-col&quot;&gt;
+              &lt;input type=&quot;date&quot; id=&quot;next-date&quot; aria-label=&quot;下一趟出发日期&quot; /&gt;
+              &lt;select id=&quot;next-hour&quot; aria-label=&quot;下一趟出发小时&quot;&gt;&lt;/select&gt;
+            &lt;/div&gt;
+            &lt;p class=&quot;hint&quot;&gt;自己填下一趟的日期和时间，不填就留空白。&lt;/p&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section aria-labelledby=&quot;preview-title&quot;&gt;
+        &lt;h2 class=&quot;section-title&quot; id=&quot;preview-title&quot;&gt;&lt;span class=&quot;step&quot;&gt;2&lt;/span&gt;表格预览&lt;/h2&gt;
+        &lt;div class=&quot;paper&quot;&gt;
+          &lt;table class=&quot;report&quot;&gt;
+            &lt;caption&gt;行程汇报表&lt;/caption&gt;
+            &lt;tbody&gt;
+              &lt;tr&gt;
+                &lt;th scope=&quot;row&quot;&gt;方向&lt;/th&gt;
+                &lt;td id=&quot;cell-direction&quot;&gt;&lt;/td&gt;
+              &lt;/tr&gt;
+              &lt;tr&gt;
+                &lt;th scope=&quot;row&quot;&gt;车头号码&lt;/th&gt;
+                &lt;td id=&quot;cell-truck&quot;&gt;&lt;/td&gt;
+              &lt;/tr&gt;
+              &lt;tr&gt;
+                &lt;th scope=&quot;row&quot;&gt;柜子&lt;/th&gt;
+                &lt;td id=&quot;cell-container&quot;&gt;&lt;/td&gt;
+              &lt;/tr&gt;
+              &lt;tr&gt;
+                &lt;th scope=&quot;row&quot;&gt;到达日期&lt;/th&gt;
+                &lt;td id=&quot;cell-arrival-date&quot;&gt;&lt;/td&gt;
+              &lt;/tr&gt;
+              &lt;tr&gt;
+                &lt;th scope=&quot;row&quot;&gt;大概时间&lt;/th&gt;
+                &lt;td id=&quot;cell-time&quot;&gt;&lt;/td&gt;
+              &lt;/tr&gt;
+              &lt;tr&gt;
+                &lt;th scope=&quot;row&quot;&gt;询问&lt;/th&gt;
+                &lt;td id=&quot;cell-ask&quot;&gt;&lt;/td&gt;
+              &lt;/tr&gt;
+              &lt;tr id=&quot;row-next&quot;&gt;
+                &lt;th scope=&quot;row&quot;&gt;下一趟&lt;/th&gt;
+                &lt;td id=&quot;cell-next&quot;&gt;&lt;/td&gt;
+              &lt;/tr&gt;
+            &lt;/tbody&gt;
+          &lt;/table&gt;
+        &lt;/div&gt;
+
+        &lt;div class=&quot;actions&quot;&gt;
+          &lt;button type=&quot;button&quot; id=&quot;save-image&quot;&gt;保存/分享表格图片&lt;/button&gt;
+          &lt;button type=&quot;button&quot; id=&quot;copy-text&quot;&gt;一键复制文字&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;toast&quot; id=&quot;toast&quot; role=&quot;status&quot; aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
+
+        &lt;div id=&quot;generated-wrap&quot; hidden&gt;
+          &lt;img id=&quot;generated-img&quot; alt=&quot;生成的行程汇报表图片&quot; /&gt;
+          &lt;p class=&quot;generated-hint&quot;&gt;图片已生成，长按图片选「存储图像」也可以存到相册或转发到微信。&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+
+      &lt;section aria-labelledby=&quot;text-title&quot;&gt;
+        &lt;h2 class=&quot;section-title&quot; id=&quot;text-title&quot;&gt;&lt;span class=&quot;step&quot;&gt;3&lt;/span&gt;文字预览&lt;/h2&gt;
+        &lt;div class=&quot;text-preview&quot; id=&quot;text-preview&quot;&gt;&lt;/div&gt;
+      &lt;/section&gt;
+
+    &lt;/main&gt;
+
+    &lt;script&gt;
+      (function () {
+        &quot;use strict&quot;;
+
+        var state = {
+          direction: &quot;CA_GA&quot;, // or &quot;GA_CA&quot;
+          ampm: &quot;AM&quot;, // or &quot;PM&quot;
+          run: &quot;NO&quot; // &quot;YES&quot; 连跑 / &quot;NO&quot; 不连跑 / &quot;UNKNOWN&quot; 还不确定
+        };
+
+        var el = {
+          dirCaGa: document.getElementById(&quot;dir-ca-ga&quot;),
+          dirGaCa: document.getElementById(&quot;dir-ga-ca&quot;),
+          truck: document.getElementById(&quot;truck&quot;),
+          container: document.getElementById(&quot;container&quot;),
+          arrivalDate: document.getElementById(&quot;arrival-date&quot;),
+          ampmAm: document.getElementById(&quot;ampm-am&quot;),
+          ampmPm: document.getElementById(&quot;ampm-pm&quot;),
+          arrivalHour: document.getElementById(&quot;arrival-hour&quot;),
+          runYes: document.getElementById(&quot;run-yes&quot;),
+          runNo: document.getElementById(&quot;run-no&quot;),
+          runUnknown: document.getElementById(&quot;run-unknown&quot;),
+          nextField: document.getElementById(&quot;next-field&quot;),
+          nextDate: document.getElementById(&quot;next-date&quot;),
+          nextHour: document.getElementById(&quot;next-hour&quot;),
+          cellDirection: document.getElementById(&quot;cell-direction&quot;),
+          cellTruck: document.getElementById(&quot;cell-truck&quot;),
+          cellContainer: document.getElementById(&quot;cell-container&quot;),
+          cellArrivalDate: document.getElementById(&quot;cell-arrival-date&quot;),
+          cellTime: document.getElementById(&quot;cell-time&quot;),
+          cellAsk: document.getElementById(&quot;cell-ask&quot;),
+          rowNext: document.getElementById(&quot;row-next&quot;),
+          cellNext: document.getElementById(&quot;cell-next&quot;),
+          textPreview: document.getElementById(&quot;text-preview&quot;),
+          saveImage: document.getElementById(&quot;save-image&quot;),
+          copyText: document.getElementById(&quot;copy-text&quot;),
+          toast: document.getElementById(&quot;toast&quot;),
+          generatedWrap: document.getElementById(&quot;generated-wrap&quot;),
+          generatedImg: document.getElementById(&quot;generated-img&quot;)
+        };
+
+        function pad2(n) { return (n &lt; 10 ? &quot;0&quot; : &quot;&quot;) + n; }
+
+        function toDateValue(d) {
+          return d.getFullYear() + &quot;-&quot; + pad2(d.getMonth() + 1) + &quot;-&quot; + pad2(d.getDate());
+        }
+
+        // Parse &quot;YYYY-MM-DD&quot; without timezone shifting. Returns {y,m,d} or null.
+        function parseDateValue(v) {
+          if (!v) return null;
+          var parts = v.split(&quot;-&quot;);
+          if (parts.length !== 3) return null;
+          var y = parseInt(parts[0], 10);
+          var m = parseInt(parts[1], 10);
+          var d = parseInt(parts[2], 10);
+          if (!y || !m || !d) return null;
+          return { y: y, m: m, d: d };
+        }
+
+        function formatDateCN(p) {
+          if (!p) return &quot;____月____号&quot;;
+          return p.m + &quot;月&quot; + p.d + &quot;号&quot;;
+        }
+
+        // 0-23 -&gt; 凌晨/上午/中午/下午/晚上 X点
+        function hourLabel24(h) {
+          h = parseInt(h, 10);
+          if (h === 0) return &quot;午夜12点&quot;;
+          if (h &lt; 6) return &quot;凌晨&quot; + h + &quot;点&quot;;
+          if (h &lt; 12) return &quot;上午&quot; + h + &quot;点&quot;;
+          if (h === 12) return &quot;中午12点&quot;;
+          if (h &lt; 18) return &quot;下午&quot; + (h - 12) + &quot;点&quot;;
+          return &quot;晚上&quot; + (h - 12) + &quot;点&quot;;
+        }
+
+        function escapeHtml(s) {
+          return String(s)
+            .replace(/&amp;/g, &quot;&amp;amp;&quot;)
+            .replace(/&lt;/g, &quot;&amp;lt;&quot;)
+            .replace(/&gt;/g, &quot;&amp;gt;&quot;)
+            .replace(/&quot;/g, &quot;&amp;quot;&quot;);
+        }
+
+        function checkItem(checked, label) {
+          return &#x27;&lt;span class=&quot;check-item&quot;&gt;&lt;span class=&quot;box&quot;&gt;&#x27; +
+            (checked ? &quot;☑&quot; : &quot;☐&quot;) + &quot;&lt;/span&gt; &quot; + escapeHtml(label) + &quot;&lt;/span&gt;&quot;;
+        }
+
+        function values() {
+          return {
+            truck: el.truck.value.trim(),
+            container: el.container.value.trim(),
+            arrival: parseDateValue(el.arrivalDate.value),
+            arrivalHour: parseInt(el.arrivalHour.value, 10),
+            next: parseDateValue(el.nextDate.value),
+            nextHour: el.nextHour.value === &quot;&quot; ? null : parseInt(el.nextHour.value, 10)
+          };
+        }
+
+        // 下一趟不自动填: each driver fills in their own date/time, or leaves it blank.
+        function hasNextHour(v) {
+          return v.nextHour !== null &amp;&amp; !isNaN(v.nextHour);
+        }
+
+        function nextComplete(v) {
+          return !!v.next &amp;&amp; hasNextHour(v);
+        }
+
+        function nextDatePart(v) {
+          return v.next ? formatDateCN(v.next) : &quot;____月____号&quot;;
+        }
+
+        function nextHourPart(v) {
+          return hasNextHour(v) ? hourLabel24(v.nextHour) : &quot;____点&quot;;
+        }
+
+        function nextWhenLabel(v) {
+          return nextDatePart(v) + &quot; &quot; + nextHourPart(v);
+        }
+
+        function buildText(v) {
+          var outbound = state.direction === &quot;CA_GA&quot;;
+          var p1 = (outbound ? &quot;出程&quot; : &quot;回程&quot;) +
+            &quot; 车头号码&quot; + (v.truck || &quot;____&quot;) +
+            &quot; 挂 &quot; + (v.container || &quot;____&quot;) + &quot;柜子&quot;;
+          var p2 = formatDateCN(v.arrival) +
+            &quot;，大概&quot; + (state.ampm === &quot;AM&quot; ? &quot;上午&quot; : &quot;下午&quot;) + v.arrivalHour + &quot;点&quot; +
+            &quot;到达 &quot; + (outbound ? &quot;GA&quot; : &quot;CA&quot;) + &quot; 仓库&quot;;
+          var p3, p4;
+          if (state.run === &quot;YES&quot;) {
+            // 连跑就结束，文字版不再显示“下一趟几时出”
+            return [p1, p2, &quot;连跑&quot;].join(&quot;\n\n&quot;);
+          } else if (state.run === &quot;NO&quot;) {
+            p3 = &quot;不连跑&quot;;
+            p4 = (!v.next &amp;&amp; !hasNextHour(v))
+              ? &quot;下一趟几时出？&quot;
+              : &quot;下一趟&quot; + nextDatePart(v) + nextHourPart(v) + &quot;出&quot;;
+          } else {
+            p3 = &quot;还不确定&quot;;
+            p4 = &quot;下一趟还不确定&quot;;
+          }
+          return [p1, p2, p3, p4].join(&quot;\n\n&quot;);
+        }
+
+        function render() {
+          var v = values();
+          var outbound = state.direction === &quot;CA_GA&quot;;
+
+          el.dirCaGa.setAttribute(&quot;aria-pressed&quot;, outbound ? &quot;true&quot; : &quot;false&quot;);
+          el.dirGaCa.setAttribute(&quot;aria-pressed&quot;, outbound ? &quot;false&quot; : &quot;true&quot;);
+          el.ampmAm.setAttribute(&quot;aria-pressed&quot;, state.ampm === &quot;AM&quot; ? &quot;true&quot; : &quot;false&quot;);
+          el.ampmPm.setAttribute(&quot;aria-pressed&quot;, state.ampm === &quot;PM&quot; ? &quot;true&quot; : &quot;false&quot;);
+          el.runYes.setAttribute(&quot;aria-pressed&quot;, state.run === &quot;YES&quot; ? &quot;true&quot; : &quot;false&quot;);
+          el.runNo.setAttribute(&quot;aria-pressed&quot;, state.run === &quot;NO&quot; ? &quot;true&quot; : &quot;false&quot;);
+          el.runUnknown.setAttribute(&quot;aria-pressed&quot;, state.run === &quot;UNKNOWN&quot; ? &quot;true&quot; : &quot;false&quot;);
+          el.nextField.hidden = state.run !== &quot;NO&quot;;
+
+          el.cellDirection.innerHTML =
+            checkItem(outbound, &quot;CA → GA&quot;) + checkItem(!outbound, &quot;GA → CA&quot;);
+          el.cellTruck.innerHTML = v.truck
+            ? escapeHtml(v.truck)
+            : &#x27;&lt;span class=&quot;blank&quot;&gt;____&lt;/span&gt;&#x27;;
+          el.cellContainer.innerHTML = v.container
+            ? escapeHtml(v.container)
+            : &#x27;&lt;span class=&quot;blank&quot;&gt;____&lt;/span&gt;&#x27;;
+          el.cellArrivalDate.innerHTML = v.arrival
+            ? escapeHtml(formatDateCN(v.arrival))
+            : &#x27;&lt;span class=&quot;blank&quot;&gt;____月____号&lt;/span&gt;&#x27;;
+          el.cellTime.innerHTML =
+            checkItem(state.ampm === &quot;AM&quot;, &quot;上午&quot;) +
+            checkItem(state.ampm === &quot;PM&quot;, &quot;下午&quot;) +
+            &#x27; &lt;span class=&quot;check-item&quot;&gt;&#x27; + v.arrivalHour + &quot;点&lt;/span&gt;&quot;;
+          // 连跑就结束：去掉“下一趟”行，询问行显示 ☑ 连跑
+          el.rowNext.hidden = state.run === &quot;YES&quot;;
+          el.cellAsk.innerHTML = state.run === &quot;UNKNOWN&quot;
+            ? checkItem(true, &quot;还不确定&quot;)
+            : state.run === &quot;YES&quot;
+              ? checkItem(true, &quot;连跑&quot;)
+              : checkItem(false, &quot;连跑？&quot;);
+          if (state.run === &quot;UNKNOWN&quot;) {
+            el.cellNext.innerHTML = escapeHtml(&quot;下一趟还不确定&quot;);
+          } else if (state.run === &quot;NO&quot; &amp;&amp; (v.next || hasNextHour(v))) {
+            el.cellNext.innerHTML = checkItem(nextComplete(v), &quot;下一趟几时出？&quot;) +
+              &#x27;&lt;span class=&quot;next-when&quot;&gt;&#x27; +
+              escapeHtml(nextWhenLabel(v)) +
+              &quot;&lt;/span&gt;&quot;;
+          } else {
+            el.cellNext.innerHTML = checkItem(false, &quot;下一趟几时出？&quot;) +
+              &#x27;&lt;span class=&quot;next-when blank&quot;&gt;____月____号 ____点&lt;/span&gt;&#x27;;
+          }
+
+          el.textPreview.textContent = buildText(v);
+        }
+
+        /* ---- init ---- */
+        (function init() {
+          var i, opt;
+          opt = document.createElement(&quot;option&quot;);
+          opt.value = &quot;&quot;;
+          opt.textContent = &quot;选时间&quot;;
+          el.nextHour.appendChild(opt);
+          for (i = 0; i &lt; 24; i++) {
+            opt = document.createElement(&quot;option&quot;);
+            opt.value = String(i);
+            opt.textContent = hourLabel24(i);
+            el.nextHour.appendChild(opt);
+          }
+          el.arrivalDate.value = toDateValue(new Date());
+          el.nextDate.value = &quot;&quot;;
+          el.nextHour.value = &quot;&quot;;
+          render();
+        })();
+
+        /* ---- events ---- */
+        el.dirCaGa.addEventListener(&quot;click&quot;, function () {
+          state.direction = &quot;CA_GA&quot;;
+          render();
+        });
+        el.dirGaCa.addEventListener(&quot;click&quot;, function () {
+          state.direction = &quot;GA_CA&quot;;
+          render();
+        });
+        el.ampmAm.addEventListener(&quot;click&quot;, function () { state.ampm = &quot;AM&quot;; render(); });
+        el.ampmPm.addEventListener(&quot;click&quot;, function () { state.ampm = &quot;PM&quot;; render(); });
+        el.runYes.addEventListener(&quot;click&quot;, function () { state.run = &quot;YES&quot;; render(); });
+        el.runNo.addEventListener(&quot;click&quot;, function () { state.run = &quot;NO&quot;; render(); });
+        el.runUnknown.addEventListener(&quot;click&quot;, function () { state.run = &quot;UNKNOWN&quot;; render(); });
+
+        el.truck.addEventListener(&quot;input&quot;, render);
+        el.container.addEventListener(&quot;input&quot;, render);
+        el.arrivalHour.addEventListener(&quot;change&quot;, render);
+        el.nextDate.addEventListener(&quot;change&quot;, render);
+        el.nextDate.addEventListener(&quot;input&quot;, render);
+        el.nextHour.addEventListener(&quot;change&quot;, render);
+
+        el.arrivalDate.addEventListener(&quot;change&quot;, render);
+        el.arrivalDate.addEventListener(&quot;input&quot;, render);
+
+        /* ---- toast ---- */
+        var toastTimer = null;
+        function showToast(msg) {
+          el.toast.textContent = msg;
+          el.toast.classList.add(&quot;show&quot;);
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            el.toast.classList.remove(&quot;show&quot;);
+          }, 2600);
+        }
+
+        /* ---- copy text ---- */
+        function fallbackCopy(text) {
+          var ta = document.createElement(&quot;textarea&quot;);
+          ta.value = text;
+          ta.setAttribute(&quot;readonly&quot;, &quot;&quot;);
+          ta.style.position = &quot;fixed&quot;;
+          ta.style.top = &quot;0&quot;;
+          ta.style.opacity = &quot;0&quot;;
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          var ok = false;
+          try { ok = document.execCommand(&quot;copy&quot;); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          return ok;
+        }
+
+        el.copyText.addEventListener(&quot;click&quot;, function () {
+          var text = buildText(values());
+          function done(ok) {
+            showToast(ok ? &quot;已复制，去微信粘贴就行&quot; : &quot;复制没成功，长按下面文字手动复制&quot;);
+          }
+          if (navigator.clipboard &amp;&amp; navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(
+              function () { done(true); },
+              function () { done(fallbackCopy(text)); }
+            );
+          } else {
+            done(fallbackCopy(text));
+          }
+        });
+
+        /* ---- draw table image on canvas ---- */
+        function drawReportImage(v) {
+          var W = 1080;
+          var pad = 48;
+          var tableX = pad;
+          var tableW = W - pad * 2;
+          var labelW = 300;
+          var valueX = tableX + labelW;
+          var titleH = 150;
+          var rowH = 152;
+          var nextRowH = 228;
+          // 连跑就结束：图片表格去掉“下一趟”行，高度相应变矮
+          var isYes = state.run === &quot;YES&quot;;
+          var rows = isYes ? 6 : 7;
+          var tableH = isYes ? rowH * rows : rowH * (rows - 1) + nextRowH;
+          var H = pad + titleH + tableH + pad;
+
+          var canvas = document.createElement(&quot;canvas&quot;);
+          canvas.width = W;
+          canvas.height = H;
+          var ctx = canvas.getContext(&quot;2d&quot;);
+          var fontStack = &#x27;-apple-system, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, sans-serif&#x27;;
+
+          ctx.fillStyle = &quot;#ffffff&quot;;
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = &quot;#111820&quot;;
+          ctx.strokeStyle = &quot;#111820&quot;;
+          ctx.textBaseline = &quot;middle&quot;;
+
+          // Title
+          ctx.font = &quot;800 76px &quot; + fontStack;
+          ctx.textAlign = &quot;center&quot;;
+          ctx.fillText(&quot;行程汇报表&quot;, W / 2, pad + titleH / 2 - 8);
+
+          var outbound = state.direction === &quot;CA_GA&quot;;
+          var labels = [&quot;方向&quot;, &quot;车头号码&quot;, &quot;柜子&quot;, &quot;到达日期&quot;, &quot;大概时间&quot;, &quot;询问&quot;, &quot;下一趟&quot;];
+          var top = pad + titleH;
+
+          function rowTop(i) {
+            return top + rowH * i;
+          }
+
+          // Row backgrounds for label column + grid
+          ctx.lineWidth = 4;
+          var i, y, h;
+          for (i = 0; i &lt; rows; i++) {
+            y = rowTop(i);
+            h = !isYes &amp;&amp; i === rows - 1 ? nextRowH : rowH;
+            ctx.fillStyle = &quot;#f2f4f6&quot;;
+            ctx.fillRect(tableX, y, labelW, h);
+            ctx.strokeRect(tableX, y, labelW, h);
+            ctx.strokeRect(valueX, y, tableW - labelW, h);
+            ctx.fillStyle = &quot;#111820&quot;;
+            ctx.font = &quot;700 54px &quot; + fontStack;
+            ctx.textAlign = &quot;left&quot;;
+            ctx.fillText(labels[i], tableX + 34, y + h / 2 + 2);
+          }
+
+          var vx = valueX + 36;
+          ctx.font = &quot;600 54px &quot; + fontStack;
+
+          function drawCheckbox(x, cy, checked) {
+            var s = 46;
+            ctx.save();
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = &quot;#111820&quot;;
+            ctx.strokeRect(x, cy - s / 2, s, s);
+            if (checked) {
+              ctx.lineWidth = 8;
+              ctx.lineCap = &quot;round&quot;;
+              ctx.lineJoin = &quot;round&quot;;
+              ctx.beginPath();
+              ctx.moveTo(x + 8, cy + 1);
+              ctx.lineTo(x + 19, cy + 14);
+              ctx.lineTo(x + 39, cy - 15);
+              ctx.stroke();
+            }
+            ctx.restore();
+            return x + s + 16;
+          }
+
+          function checkText(x, cy, checked, text) {
+            var tx = drawCheckbox(x, cy, checked);
+            ctx.fillStyle = &quot;#111820&quot;;
+            ctx.textAlign = &quot;left&quot;;
+            ctx.fillText(text, tx, cy + 2);
+            return tx + ctx.measureText(text).width;
+          }
+
+          // 方向
+          var cy0 = rowTop(0) + rowH / 2;
+          var endX = checkText(vx, cy0, outbound, &quot;CA → GA&quot;);
+          checkText(endX + 44, cy0, !outbound, &quot;GA → CA&quot;);
+
+          // 车头号码 / 柜子 / 到达日期
+          ctx.textAlign = &quot;left&quot;;
+          ctx.fillStyle = &quot;#111820&quot;;
+          ctx.fillText(v.truck || &quot;____&quot;, vx, rowTop(1) + rowH / 2 + 2);
+          ctx.fillText(v.container || &quot;____&quot;, vx, rowTop(2) + rowH / 2 + 2);
+          ctx.fillText(formatDateCN(v.arrival), vx, rowTop(3) + rowH / 2 + 2);
+
+          // 大概时间
+          var cy4 = rowTop(4) + rowH / 2;
+          endX = checkText(vx, cy4, state.ampm === &quot;AM&quot;, &quot;上午&quot;);
+          endX = checkText(endX + 40, cy4, state.ampm === &quot;PM&quot;, &quot;下午&quot;);
+          ctx.fillText(v.arrivalHour + &quot;点&quot;, endX + 36, cy4 + 2);
+
+          // 询问
+          if (state.run === &quot;UNKNOWN&quot;) {
+            checkText(vx, rowTop(5) + rowH / 2, true, &quot;还不确定&quot;);
+          } else if (isYes) {
+            checkText(vx, rowTop(5) + rowH / 2, true, &quot;连跑&quot;);
+          } else {
+            checkText(vx, rowTop(5) + rowH / 2, false, &quot;连跑？&quot;);
+          }
+
+          // 下一趟 (two lines, or one line when 还不确定; 连跑时没有这一行)
+          if (!isYes) {
+          var nextTop = rowTop(6);
+          if (state.run === &quot;UNKNOWN&quot;) {
+            ctx.fillStyle = &quot;#111820&quot;;
+            ctx.textAlign = &quot;left&quot;;
+            ctx.fillText(&quot;下一趟还不确定&quot;, vx, nextTop + nextRowH / 2 + 2);
+          } else {
+            var nextFilled = state.run === &quot;NO&quot; &amp;&amp; (v.next || hasNextHour(v));
+            checkText(vx, nextTop + 66, state.run === &quot;NO&quot; &amp;&amp; nextComplete(v), &quot;下一趟几时出？&quot;);
+            if (!nextFilled) ctx.fillStyle = &quot;#8a949e&quot;;
+            ctx.fillText(
+              state.run === &quot;NO&quot; ? nextWhenLabel(v) : &quot;____月____号 ____点&quot;,
+              vx, nextTop + 162
+            );
+            ctx.fillStyle = &quot;#111820&quot;;
+          }
+          }
+
+          return canvas;
+        }
+
+        // dataURL -&gt; Blob, done synchronously so navigator.share() still
+        // runs inside the tap gesture (iOS requires that).
+        function dataUrlToBlob(dataUrl) {
+          var parts = dataUrl.split(&quot;,&quot;);
+          var mime = /:(.*?);/.exec(parts[0])[1];
+          var binary = atob(parts[1]);
+          var bytes = new Uint8Array(binary.length);
+          for (var i = 0; i &lt; binary.length; i++) {
+            bytes[i] = binary.charCodeAt(i);
+          }
+          return new Blob([bytes], { type: mime });
+        }
+
+        el.saveImage.addEventListener(&quot;click&quot;, function () {
+          var v = values();
+          var canvas = drawReportImage(v);
+          var filename = &quot;行程汇报表-&quot; + formatDateCN(v.arrival) + &quot;.png&quot;;
+          var dataUrl = canvas.toDataURL(&quot;image/png&quot;);
+          var blob = dataUrlToBlob(dataUrl);
+
+          // Always show the generated image below as a long-press fallback.
+          el.generatedImg.src = dataUrl;
+          el.generatedWrap.hidden = false;
+
+          function downloadImage() {
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement(&quot;a&quot;);
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+            showToast(&quot;图片已生成，长按下面图片也可保存转发&quot;);
+          }
+
+          // iPhone: a[download] just opens the image in a new page and never
+          // reaches the photo album. Share the PNG file instead — the system
+          // sheet offers 存储图像 (save to album) and WeChat directly.
+          var file = null;
+          try {
+            file = new File([blob], filename, { type: &quot;image/png&quot; });
+          } catch (e) {
+            file = null;
+          }
+          if (file &amp;&amp; navigator.canShare &amp;&amp; navigator.canShare({ files: [file] })) {
+            navigator.share({ files: [file], title: &quot;行程汇报表&quot; }).then(
+              function () {
+                showToast(&quot;选「存储图像」存相册，或直接发微信&quot;);
+              },
+              function (err) {
+                if (err &amp;&amp; err.name === &quot;AbortError&quot;) {
+                  showToast(&quot;已取消，下面的图片长按也可保存&quot;);
+                } else {
+                  downloadImage();
+                }
+              }
+            );
+          } else {
+            // Android / desktop: normal download.
+            downloadImage();
+          }
+        });
+      })();
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+  <iframe class="tool" id="frame-ivdr" title="个人行程记录表"
+          allow="web-share; clipboard-write"
+          srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;zh-CN&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot; /&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, viewport-fit=cover&quot; /&gt;
+&lt;meta name=&quot;color-scheme&quot; content=&quot;light dark&quot; /&gt;
+&lt;meta name=&quot;description&quot; content=&quot;个人行程记录表：每趟结束填一次，自动算总计，导出照片&quot; /&gt;
+&lt;meta property=&quot;og:type&quot; content=&quot;website&quot; /&gt;
+&lt;meta property=&quot;og:title&quot; content=&quot;个人行程记录表&quot; /&gt;
+&lt;meta property=&quot;og:description&quot; content=&quot;个人行程记录表：每趟结束填一次，自动算总计，导出照片&quot; /&gt;
+&lt;link rel=&quot;icon&quot; href=&quot;data:,&quot; /&gt;
+&lt;meta name=&quot;apple-mobile-web-app-capable&quot; content=&quot;yes&quot; /&gt;
+&lt;meta name=&quot;mobile-web-app-capable&quot; content=&quot;yes&quot; /&gt;
+&lt;meta name=&quot;apple-mobile-web-app-title&quot; content=&quot;行程记录&quot; /&gt;
+&lt;link rel=&quot;apple-touch-icon&quot; href=&quot;../app-icon.png&quot; /&gt;
+&lt;title&gt;个人行程记录表&lt;/title&gt;
+&lt;style&gt;
+  :root{
+    --bg:#eef2f8; --card:#ffffff; --ink:#14213a; --sub:#5b6b85;
+    --line:#d3dcee; --navy:#2f5496; --navy-ink:#ffffff;
+    --label:#d9e1f2; --hdr:#bdd7ee; --accent:#1d6fd1;
+    --danger:#c0392b; --ok:#177245; --input-bg:#fbfcfe;
+    --total-bg:#eaf1fc;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0d1420; --card:#16202f; --ink:#e8eef7; --sub:#9db0c9;
+      --line:#2a3a52; --navy:#2f5496; --label:#22344f; --hdr:#2a4468;
+      --accent:#5ea8f5; --danger:#ff8a7a; --ok:#5fd39a; --input-bg:#101a29;
+      --total-bg:#1b2c47;
+    }
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,&quot;PingFang SC&quot;,&quot;Hiragino Sans GB&quot;,&quot;Microsoft YaHei&quot;,sans-serif;
+    font-size:17px;line-height:1.45;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  .wrap{max-width:760px;margin:0 auto;padding:14px 14px 110px}
+  .banner{
+    background:var(--navy);color:var(--navy-ink);border-radius:14px;
+    padding:16px 18px 14px;margin-bottom:14px;
+  }
+  .banner h1{margin:0;font-size:21px;letter-spacing:.02em}
+  .banner p{margin:4px 0 0;font-size:14px;opacity:.88}
+  section.card{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:16px;margin-bottom:14px;
+  }
+  section.card&gt;h2{margin:0 0 12px;font-size:18px;display:flex;align-items:center;gap:8px}
+  section.card&gt;h2 .no{
+    display:inline-flex;align-items:center;justify-content:center;
+    width:26px;height:26px;border-radius:50%;background:var(--navy);color:#fff;
+    font-size:15px;font-weight:700;flex:none;
+  }
+  .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .grid .full{grid-column:1/-1}
+  label.f{display:block;min-width:0}
+  label.f&gt;span{display:block;font-size:14px;color:var(--sub);margin-bottom:5px;font-weight:600}
+  label.f&gt;span em{font-style:normal;font-weight:400;opacity:.8}
+  input{
+    width:100%;min-width:0;min-height:50px;padding:10px 12px;font-size:17px;color:var(--ink);
+    background:var(--input-bg);border:1.5px solid var(--line);border-radius:10px;
+    font-family:inherit;appearance:none;
+  }
+  input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+  input.bad{border-color:var(--danger)}
+  input[readonly]{background:var(--total-bg);font-weight:700}
+  .hint{font-size:13px;color:var(--sub);margin-top:8px}
+  .row-card{
+    border:1.5px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;
+    background:var(--input-bg);
+  }
+  .row-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+  .row-head b{font-size:16px}
+  .row-head .sum{font-size:15px;color:var(--sub)}
+  .row-head .sum b{color:var(--ink);font-size:18px}
+  .del-btn{
+    min-height:40px;padding:6px 14px;border-radius:9px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--danger);font-size:15px;font-weight:600;cursor:pointer;
+    font-family:inherit;
+  }
+  .clear-stop-btn{
+    min-height:32px;padding:3px 12px;border-radius:8px;border:1.5px solid var(--line);
+    background:var(--card);color:var(--danger);font-size:14px;font-weight:600;cursor:pointer;
+    font-family:inherit;flex:none;
+  }
+  label.f&gt;span.auto-note{font-size:13px;color:var(--sub);margin-top:5px;display:none;font-weight:400}
+  .auto-note button{
+    border:none;background:none;color:var(--accent);font-size:13px;padding:4px 2px;
+    cursor:pointer;font-family:inherit;font-weight:600;min-height:32px;
+  }
+  .add-btn{
+    width:100%;min-height:56px;border-radius:12px;border:2px dashed var(--accent);
+    background:transparent;color:var(--accent);font-size:18px;font-weight:700;cursor:pointer;
+    font-family:inherit;
+  }
+  .add-btn:disabled{opacity:.45;cursor:not-allowed}
+  .section-hint{font-size:14px;color:var(--sub);margin:0 0 12px}
+  .totals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .totals .t{background:var(--total-bg);border-radius:10px;padding:10px 12px}
+  .totals .t span{display:block;font-size:13px;color:var(--sub);font-weight:600}
+  .totals .t b{font-size:20px;font-variant-numeric:tabular-nums}
+  .totals .t.grand{grid-column:1/-1;background:var(--navy);color:#fff}
+  .totals .t.grand span{color:#cfe0f7}
+  .totals .t.grand b{font-size:26px}
+  .export-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .exp-btn{
+    width:100%;min-width:0;min-height:64px;border-radius:12px;
+    font-size:19px;font-weight:700;cursor:pointer;font-family:inherit;padding:10px 4px;
+    white-space:nowrap;
+  }
+  .exp-btn.share{border:none;background:var(--navy);color:#fff}
+  .exp-btn.save{border:2px solid var(--accent);background:var(--card);color:var(--accent)}
+  .exp-btn:active{filter:brightness(1.2)}
+  .clear-btn{
+    width:100%;min-height:52px;margin-top:12px;border-radius:12px;cursor:pointer;
+    border:1.5px solid var(--line);background:transparent;color:var(--danger);
+    font-size:16px;font-weight:600;font-family:inherit;
+  }
+  #preview{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .export-image-wrap{display:none;margin-top:14px}
+  .export-image-wrap.show{display:block}
+  .export-image-title{font-size:15px;font-weight:700;margin-bottom:8px}
+  #exportImage{
+    width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;
+    background:#fff;-webkit-touch-callout:default;
+  }
+  .sticky-bar{
+    position:fixed;left:0;right:0;bottom:0;z-index:20;
+    background:color-mix(in srgb,var(--card) 94%,transparent);
+    backdrop-filter:blur(8px);border-top:1px solid var(--line);
+    padding:8px 14px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  .sticky-inner{
+    max-width:760px;margin:0 auto;display:grid;
+    grid-template-columns:1fr 1fr 1fr;gap:10px;
+  }
+  .sticky-inner button{
+    min-height:52px;min-width:0;padding:8px 4px;border-radius:11px;
+    font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;
+    white-space:nowrap;
+  }
+  .sticky-inner button.sticky-new{
+    background:var(--card);color:var(--accent);border:2px solid var(--accent);
+  }
+  .sticky-inner button.sticky-new:active{background:var(--accent);color:#fff}
+  .sticky-inner button.sticky-export{
+    background:var(--navy);color:#fff;border:2px solid var(--navy);
+  }
+  .sticky-inner button.sticky-export:active{filter:brightness(1.2)}
+  .sticky-inner button.sticky-clear{
+    background:var(--card);color:var(--danger);border:2px solid var(--danger);
+  }
+  .sticky-inner button.sticky-clear:active{background:var(--danger);color:#fff}
+  .pager{
+    background:var(--card);border:1px solid var(--line);border-radius:14px;
+    padding:12px 14px;margin-bottom:14px;
+  }
+  .pager-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}
+  .pager-top button{
+    min-height:48px;padding:8px 14px;border-radius:10px;cursor:pointer;font-family:inherit;
+    border:1.5px solid var(--accent);background:transparent;color:var(--accent);
+    font-size:16px;font-weight:700;white-space:nowrap;
+  }
+  .pager-top button:disabled{opacity:.35;cursor:not-allowed}
+  .pager-info{text-align:center;min-width:0}
+  .pager-info b{display:block;font-size:18px}
+  .pager-info span{display:block;font-size:13px;color:var(--sub)}
+  .page-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .page-chip{
+    min-height:44px;padding:8px 14px;border-radius:999px;cursor:pointer;font-family:inherit;
+    border:1.5px solid var(--line);background:var(--input-bg);color:var(--ink);
+    font-size:15px;font-weight:600;
+  }
+  .page-chip.active{background:var(--navy);border-color:var(--navy);color:#fff}
+  .delete-page{
+    display:block;margin:8px 0 0 auto;min-height:40px;padding:6px 4px;cursor:pointer;
+    border:none;background:none;color:var(--danger);font-size:15px;font-weight:600;
+    font-family:inherit;
+  }
+  .modal-mask{
+    position:fixed;inset:0;background:rgba(10,18,32,.55);z-index:50;
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-mask.show{display:flex}
+  .modal{background:var(--card);color:var(--ink);border-radius:16px;padding:22px;max-width:400px;width:100%}
+  .modal h3{margin:0 0 8px;font-size:19px}
+  .modal p{margin:0 0 18px;color:var(--sub);font-size:15px}
+  .modal .btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .modal button{min-height:52px;border-radius:11px;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit}
+  .modal .cancel{border:1.5px solid var(--line);background:transparent;color:var(--ink)}
+  .modal .confirm{border:none;background:var(--danger);color:#fff}
+  .toast{
+    position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px);
+    background:#14213a;color:#fff;padding:11px 20px;border-radius:999px;font-size:15px;
+    opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .ocr-box{margin-bottom:14px}
+  .ocr-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .ocr-btn{
+    display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px;
+    padding:10px 4px;border-radius:12px;font-size:19px;font-weight:700;cursor:pointer;
+    border:2px solid var(--navy);background:var(--navy);color:#fff;
+  }
+  .ocr-btn.alt{border-color:var(--accent);background:var(--card);color:var(--accent)}
+  .ocr-box.busy .ocr-btn{opacity:.45}
+  .ocr-status{font-size:16px;font-weight:600;margin-top:10px}
+  .ocr-status:empty{display:none}
+  .ocr-bar-wrap{height:12px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px;display:none}
+  .ocr-bar{height:100%;width:0;background:var(--accent)}
+  .ocr-mask{position:fixed;inset:0;background:rgba(10,18,32,.55);z-index:40;display:none;overflow:auto;
+    -webkit-overflow-scrolling:touch;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}
+  .ocr-mask.show{display:block}
+  .ocr-sheet{background:var(--card);border-radius:16px;padding:16px;max-width:560px;margin:0 auto}
+  .ocr-sheet h3{margin:0 0 4px;font-size:20px}
+  .ocr-target{margin:0 0 12px;font-size:15px;color:var(--sub);font-weight:600}
+  .ocr-hint{font-size:15px;line-height:1.5;border-radius:10px;padding:10px 12px;margin-bottom:12px;
+    background:#fff3d1;color:#7a4f00}
+  .ocr-hint div + div{margin-top:6px}
+  .ocr-hint.ok{background:#e7f5ec}
+  .ocr-hint .n-ok{color:#14632e}
+  .ocr-hint .n-warn{color:#b3261e;font-weight:700}
+  .ocr-fill,.ocr-cancel{width:100%;min-height:58px;margin-top:14px;border-radius:12px;font-size:19px;
+    font-weight:700;cursor:pointer;font-family:inherit}
+  .ocr-fill{border:none;background:#14632e;color:#fff}
+  .ocr-cancel{min-height:50px;margin-top:10px;font-size:17px;border:1.5px solid var(--line);background:transparent;color:var(--ink)}
+  /* 核对界面里的油票照片：往下滑时一直停在上面 */
+  .ocr-photo{position:sticky;top:-14px;z-index:2;background:var(--card);margin:0 -16px 12px;padding:8px 16px 10px;
+    border-bottom:1px solid var(--line);display:none}
+  .ocr-photo.show{display:block}
+  .ocr-view{height:34vh;min-height:170px;max-height:320px;overflow:auto;-webkit-overflow-scrolling:touch;
+    border-radius:10px;border:1px solid var(--line);background:#8a8f98}
+  .ocr-view img{display:block;width:100%;height:auto}
+  .ocr-view.big img{width:190%}
+  .ocr-jump{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+  .ocr-jump button{min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;
+    color:var(--ink);font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+  .ocr-dup{display:none;border:2px solid #b3261e;background:#fdeceb;color:#8c1d18;border-radius:10px;
+    padding:10px 12px;margin-bottom:12px;font-size:16px;line-height:1.5;font-weight:700}
+  .ocr-dup.show{display:block}
+  .ocr-fill.warn{background:transparent;color:#b3261e;border:2px solid #b3261e}
+  .ocr-cancel.main{background:#14632e;color:#fff;border-color:#14632e}
+  .tip{background:#fff7e0;border:1.5px solid #e6c766;color:#5c4300;border-radius:14px;padding:14px 16px;margin-bottom:14px;display:none}
+  .tip.show{display:block}
+  .tip b{font-size:18px}
+  .tip ol{margin:8px 0;padding-left:22px;font-size:16px;line-height:1.6}
+  .tip p{margin:8px 0;font-size:15px;line-height:1.55}
+  .tip button{min-height:46px;width:100%;border-radius:10px;border:1.5px solid #b08a1e;background:transparent;
+    color:#5c4300;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
+  .bk-last{font-size:16px;font-weight:700;margin:0 0 10px}
+  @media (max-width:420px){
+    .sticky-inner{gap:8px}
+    .sticky-inner button{padding:8px 2px;font-size:15px}
+    .pager-top{gap:8px}
+    .pager-top button{padding:8px 10px;font-size:15px}
+    .pager-info b{font-size:17px}
+  }
+&lt;/style&gt;
+&lt;meta property=&quot;og:url&quot; content=&quot;https://yuan75215215-bit.github.io/trip-report/ivdr-form/&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div class=&quot;wrap&quot;&gt;
+  &lt;div class=&quot;banner&quot;&gt;
+    &lt;h1&gt;INDIVIDUAL VEHICLE DISTANCE RECORDS&lt;/h1&gt;
+    &lt;p&gt;个人行程记录表（IVDR）· 每趟结束填一次，自动算总计&lt;/p&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;tip&quot; id=&quot;homeTip&quot;&gt;
+    &lt;b id=&quot;tipTitle&quot;&gt;&lt;/b&gt;
+    &lt;ol id=&quot;tipSteps&quot;&gt;&lt;/ol&gt;
+    &lt;p id=&quot;tipMore&quot;&gt;&lt;/p&gt;
+    &lt;button type=&quot;button&quot; id=&quot;tipClose&quot;&gt;知道了，不再提醒&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;div class=&quot;pager&quot;&gt;
+    &lt;div class=&quot;pager-top&quot;&gt;
+      &lt;button id=&quot;prevPage&quot; type=&quot;button&quot;&gt;‹ 上一页&lt;/button&gt;
+      &lt;div class=&quot;pager-info&quot;&gt;
+        &lt;b id=&quot;pageInfo&quot;&gt;第 1 页 / 共 1 页&lt;/b&gt;
+        &lt;span id=&quot;pageSub&quot;&gt;&lt;/span&gt;
+      &lt;/div&gt;
+      &lt;button id=&quot;nextPage&quot; type=&quot;button&quot;&gt;下一页 ›&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;page-chips&quot; id=&quot;pageChips&quot;&gt;&lt;/div&gt;
+    &lt;button class=&quot;delete-page&quot; id=&quot;deletePage&quot; type=&quot;button&quot;&gt;删除这一页&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;section class=&quot;card&quot;&gt;
+    &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;1&lt;/span&gt;表头信息&lt;/h2&gt;
+    &lt;div class=&quot;grid&quot;&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;驾驶员姓名 1&lt;/span&gt;
+        &lt;input id=&quot;driver1&quot; type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;填驾驶员姓名&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;驾驶员姓名 2 &lt;em&gt;（可空）&lt;/em&gt;&lt;/span&gt;
+        &lt;input id=&quot;driver2&quot; type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;填第二位驾驶员姓名&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;出发日期&lt;/span&gt;
+        &lt;input id=&quot;departure&quot; type=&quot;date&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;回程日期 &lt;em&gt;（可空）&lt;/em&gt;&lt;/span&gt;
+        &lt;input id=&quot;returnDate&quot; type=&quot;date&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;出发地点（州）&lt;/span&gt;
+        &lt;input id=&quot;origin&quot; type=&quot;text&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; maxlength=&quot;2&quot; placeholder=&quot;如 CA&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;终点（州）&lt;/span&gt;
+        &lt;input id=&quot;destination&quot; type=&quot;text&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; maxlength=&quot;2&quot; placeholder=&quot;如 GA&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;车头号&lt;/span&gt;
+        &lt;input id=&quot;truck&quot; type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;车头号码&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;柜子号&lt;/span&gt;
+        &lt;input id=&quot;trailer&quot; type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;柜子 / 挂车号码&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;起始里程&lt;/span&gt;
+        &lt;input id=&quot;odoBegin&quot; type=&quot;text&quot; inputmode=&quot;numeric&quot; autocomplete=&quot;off&quot; placeholder=&quot;出发时里程表读数&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f&quot;&gt;&lt;span&gt;结束里程&lt;/span&gt;
+        &lt;input id=&quot;odoEnd&quot; type=&quot;text&quot; inputmode=&quot;numeric&quot; autocomplete=&quot;off&quot; placeholder=&quot;结束时里程表读数&quot;&gt;&lt;/label&gt;
+      &lt;label class=&quot;f full&quot;&gt;&lt;span&gt;驾驶员签字 &lt;em&gt;（可空，打印后手签也可以）&lt;/em&gt;&lt;/span&gt;
+        &lt;input id=&quot;signature&quot; type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;填签字&quot;&gt;&lt;/label&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;hint&quot; id=&quot;distanceHint&quot;&gt;&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;card&quot;&gt;
+    &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;2&lt;/span&gt;行程停靠站 Stops&lt;/h2&gt;
+    &lt;p class=&quot;section-hint&quot;&gt;按行程顺序逐站填写，每一站一行：州、邮编（ZIP）、提卸货号、备注。与表格底部的 STOP 1–10 一一对应，最多 10 站；没有的项目可空；填错了直接改那一格，或点该站「重填」只清空这一站。&lt;/p&gt;
+    &lt;div id=&quot;stopRows&quot;&gt;&lt;/div&gt;
+    &lt;button class=&quot;add-btn&quot; id=&quot;addStop&quot; type=&quot;button&quot;&gt;＋ 添加一站&lt;/button&gt;
+    &lt;div class=&quot;hint&quot; id=&quot;stopHint&quot;&gt;&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;card&quot;&gt;
+    &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;3&lt;/span&gt;加油记录&lt;/h2&gt;
+    &lt;div class=&quot;ocr-box&quot; id=&quot;ocrBox&quot;&gt;
+      &lt;div class=&quot;ocr-btns&quot;&gt;
+        &lt;label class=&quot;ocr-btn&quot; for=&quot;ocrCamera&quot;&gt;现场拍油票&lt;/label&gt;
+        &lt;label class=&quot;ocr-btn alt&quot; for=&quot;ocrAlbum&quot;&gt;从相册选油票&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;input type=&quot;file&quot; id=&quot;ocrCamera&quot; accept=&quot;image/*&quot; capture=&quot;environment&quot; style=&quot;display:none&quot;&gt;
+      &lt;input type=&quot;file&quot; id=&quot;ocrAlbum&quot; accept=&quot;image/*&quot; multiple style=&quot;display:none&quot;&gt;
+      &lt;div class=&quot;ocr-status&quot; id=&quot;ocrStatus&quot; role=&quot;status&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;ocr-bar-wrap&quot; id=&quot;ocrBarWrap&quot;&gt;&lt;div class=&quot;ocr-bar&quot; id=&quot;ocrBar&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+      &lt;div class=&quot;hint&quot;&gt;拍 TA / Petro 油票，认出来的数字先给你核对，再填进下面空着的那一次。从相册可以一次选好几张，一张一张核对。拍正、别反光、票头拍全，手写的字别盖住日期和地址。照片只在手机里识别，不上传；第一次用要下载约 4–5 MB，以后没信号也能认。不拍照，直接在下面手填也一样。&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div id=&quot;rows&quot;&gt;&lt;/div&gt;
+    &lt;button class=&quot;add-btn&quot; id=&quot;addRow&quot; type=&quot;button&quot;&gt;＋ 添加一次加油&lt;/button&gt;
+    &lt;div class=&quot;hint&quot; id=&quot;rowHint&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;hint&quot;&gt;柴油总价 = 加仑 × 单价，自动算；如果和油单上的数字对不上，可以直接改柴油总价那一格。某一行填错了，点该行「重填」只清空这一行，其他行不受影响。&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;card&quot;&gt;
+    &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;4&lt;/span&gt;总计&lt;/h2&gt;
+    &lt;div class=&quot;totals&quot;&gt;
+      &lt;div class=&quot;t&quot;&gt;&lt;span&gt;总里程（英里）&lt;/span&gt;&lt;b id=&quot;tDistance&quot;&gt;—&lt;/b&gt;&lt;/div&gt;
+      &lt;div class=&quot;t&quot;&gt;&lt;span&gt;柴油总加仑&lt;/span&gt;&lt;b id=&quot;tGallons&quot;&gt;0.000&lt;/b&gt;&lt;/div&gt;
+      &lt;div class=&quot;t&quot;&gt;&lt;span&gt;柴油总价&lt;/span&gt;&lt;b id=&quot;tDiesel&quot;&gt;$0.00&lt;/b&gt;&lt;/div&gt;
+      &lt;div class=&quot;t&quot;&gt;&lt;span&gt;DEF 总计&lt;/span&gt;&lt;b id=&quot;tDef&quot;&gt;$0.00&lt;/b&gt;&lt;/div&gt;
+      &lt;div class=&quot;t grand&quot;&gt;&lt;span&gt;全部总计（柴油 + DEF）&lt;/span&gt;&lt;b id=&quot;tGrand&quot;&gt;$0.00&lt;/b&gt;&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;card&quot;&gt;
+    &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;5&lt;/span&gt;导出照片&lt;/h2&gt;
+    &lt;div class=&quot;export-btns&quot;&gt;
+      &lt;button class=&quot;exp-btn share&quot; id=&quot;sharePhoto&quot; type=&quot;button&quot;&gt;分享照片&lt;/button&gt;
+      &lt;button class=&quot;exp-btn save&quot; id=&quot;savePhoto&quot; type=&quot;button&quot;&gt;保存到本地&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;hint&quot;&gt;「分享照片」发出去的是照片本身，不是链接，可以直接发微信。「保存到本地」：iPhone 会弹出面板，选「存储图像」存到相册；安卓和电脑直接下载。只导出当前这一页，加油记录按日期从早到晚排好。每一页都保存在这台手机的浏览器里，刷新或关掉再打开都还在，点顶部页码可以返回旧页查看、修改、导出；换一趟新的点底部「开启新的一页」，原来那一页不会丢。&lt;/div&gt;
+    &lt;div class=&quot;export-image-wrap&quot; id=&quot;exportImageWrap&quot;&gt;
+      &lt;div class=&quot;export-image-title&quot;&gt;导出的照片&lt;/div&gt;
+      &lt;div id=&quot;exportImageHolder&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;hint&quot;&gt;这就是导出的照片本身。&lt;/div&gt;
+    &lt;/div&gt;
+    &lt;button class=&quot;clear-btn&quot; id=&quot;clearAll&quot; type=&quot;button&quot;&gt;清空重填（只清当前这一页）&lt;/button&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;card&quot;&gt;
+    &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;6&lt;/span&gt;备份记录&lt;/h2&gt;
+    &lt;p class=&quot;bk-last&quot; id=&quot;bkLast&quot;&gt;&lt;/p&gt;
+    &lt;div class=&quot;export-btns&quot;&gt;
+      &lt;button class=&quot;exp-btn share&quot; id=&quot;bkSave&quot; type=&quot;button&quot;&gt;备份全部记录&lt;/button&gt;
+      &lt;button class=&quot;exp-btn save&quot; id=&quot;bkLoad&quot; type=&quot;button&quot;&gt;从备份恢复&lt;/button&gt;
+    &lt;/div&gt;
+    &lt;input type=&quot;file&quot; id=&quot;bkFile&quot; accept=&quot;.txt,.json,text/plain,application/json&quot; style=&quot;display:none&quot;&gt;
+    &lt;div class=&quot;hint&quot;&gt;记录只存在这台手机里。备份会把所有页做成一个文件，可以发给自己微信，或者存到「文件」里。换手机，或者记录不见了，点「从备份恢复」选这个文件就能找回来，现有的记录不会被盖掉。&lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section class=&quot;card&quot;&gt;
+    &lt;h2&gt;&lt;span class=&quot;no&quot;&gt;7&lt;/span&gt;表格预览&lt;/h2&gt;
+    &lt;canvas id=&quot;preview&quot; width=&quot;1190&quot; height=&quot;1684&quot;&gt;&lt;/canvas&gt;
+    &lt;div class=&quot;hint&quot;&gt;导出的照片就是这个版式。&lt;/div&gt;
+  &lt;/section&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;sticky-bar&quot;&gt;
+  &lt;div class=&quot;sticky-inner&quot;&gt;
+    &lt;button id=&quot;stickyNew&quot; class=&quot;sticky-new&quot; type=&quot;button&quot;&gt;开启新的一页&lt;/button&gt;
+    &lt;button id=&quot;stickyExport&quot; class=&quot;sticky-export&quot; type=&quot;button&quot;&gt;导出&lt;/button&gt;
+    &lt;button id=&quot;stickyClear&quot; class=&quot;sticky-clear&quot; type=&quot;button&quot;&gt;清空重填&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+
+&lt;div class=&quot;modal-mask&quot; id=&quot;modalMask&quot;&gt;
+  &lt;div class=&quot;modal&quot;&gt;
+    &lt;h3 id=&quot;modalTitle&quot;&gt;确认&lt;/h3&gt;
+    &lt;p id=&quot;modalText&quot;&gt;&lt;/p&gt;
+    &lt;div class=&quot;btns&quot;&gt;
+      &lt;button class=&quot;cancel&quot; id=&quot;modalCancel&quot; type=&quot;button&quot;&gt;取消&lt;/button&gt;
+      &lt;button class=&quot;confirm&quot; id=&quot;modalConfirm&quot; type=&quot;button&quot;&gt;确定&lt;/button&gt;
+    &lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;ocr-mask&quot; id=&quot;ocrMask&quot;&gt;
+  &lt;div class=&quot;ocr-sheet&quot; role=&quot;dialog&quot; aria-modal=&quot;true&quot; aria-labelledby=&quot;ocrTitle&quot;&gt;
+    &lt;h3 id=&quot;ocrTitle&quot;&gt;对着油票核对一遍&lt;/h3&gt;
+    &lt;p class=&quot;ocr-target&quot; id=&quot;ocrTarget&quot;&gt;&lt;/p&gt;
+    &lt;div class=&quot;ocr-dup&quot; id=&quot;ocrDup&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;ocr-photo&quot; id=&quot;ocrPhoto&quot;&gt;
+      &lt;div class=&quot;ocr-view&quot; id=&quot;ocrView&quot;&gt;&lt;img id=&quot;ocrImg&quot; alt=&quot;油票照片&quot;&gt;&lt;/div&gt;
+      &lt;div class=&quot;ocr-jump&quot;&gt;
+        &lt;button type=&quot;button&quot; id=&quot;ocrToHead&quot;&gt;日期地址&lt;/button&gt;
+        &lt;button type=&quot;button&quot; id=&quot;ocrToMoney&quot;&gt;加仑金额&lt;/button&gt;
+        &lt;button type=&quot;button&quot; id=&quot;ocrZoom&quot;&gt;放大&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;ocr-hint&quot; id=&quot;ocrHint&quot;&gt;&lt;/div&gt;
+    &lt;div class=&quot;grid&quot; id=&quot;ocrFields&quot;&gt;&lt;/div&gt;
+    &lt;button class=&quot;ocr-fill&quot; id=&quot;ocrFill&quot; type=&quot;button&quot;&gt;核对好了，填进表格&lt;/button&gt;
+    &lt;button class=&quot;ocr-cancel&quot; id=&quot;ocrCancel&quot; type=&quot;button&quot;&gt;不填，关掉&lt;/button&gt;
+    &lt;button class=&quot;ocr-cancel&quot; id=&quot;ocrStop&quot; type=&quot;button&quot; style=&quot;display:none&quot;&gt;剩下的都不看了&lt;/button&gt;
+  &lt;/div&gt;
+&lt;/div&gt;
+&lt;div class=&quot;toast&quot; id=&quot;toast&quot;&gt;&lt;/div&gt;
+
+&lt;script&gt;
+&quot;use strict&quot;;
+/* ================= 数据（多页保留） =================
+   localStorage 存 {v:2, current:当前页下标, pages:[每一页]}；
+   旧版单页数据（直接是表头字段）自动变成第 1 页，不丢失。 */
+var LS_KEY = &quot;ivdr-form-v1-test&quot;;
+var MAX_FUEL_ROWS = 14; /* 原始 IVDR 表格加油区 14 行空位 */
+var PAGE_FIELDS = [&quot;driver1&quot;,&quot;driver2&quot;,&quot;departure&quot;,&quot;returnDate&quot;,&quot;origin&quot;,&quot;destination&quot;,
+                   &quot;truck&quot;,&quot;trailer&quot;,&quot;odoBegin&quot;,&quot;odoEnd&quot;,&quot;signature&quot;];
+function blankRow(){ return {date:&quot;&quot;,city:&quot;&quot;,state:&quot;&quot;,zip:&quot;&quot;,gallons:&quot;&quot;,price:&quot;&quot;,diesel:&quot;&quot;,dieselManual:false,def:&quot;&quot;}; }
+function blankStop(){ return {state:&quot;&quot;,zip:&quot;&quot;,cargo:&quot;&quot;,note:&quot;&quot;}; }
+function blankPage(){
+  return {
+    driver1:&quot;&quot;, driver2:&quot;&quot;, departure:&quot;&quot;, returnDate:&quot;&quot;, origin:&quot;&quot;, destination:&quot;&quot;,
+    truck:&quot;&quot;, trailer:&quot;&quot;, odoBegin:&quot;&quot;, odoEnd:&quot;&quot;, signature:&quot;&quot;,
+    stopRows:[blankStop(), blankStop(), blankStop()],
+    rows:[blankRow(), blankRow(), blankRow()]
+  };
+}
+function isStopEmpty(s){
+  return !String(s.state||&quot;&quot;).trim() &amp;&amp; !String(s.zip||&quot;&quot;).trim() &amp;&amp;
+         !String(s.cargo||&quot;&quot;).trim() &amp;&amp; !String(s.note||&quot;&quot;).trim();
+}
+function isPageEmpty(page){
+  for(var i=0;i&lt;PAGE_FIELDS.length;i++){
+    if(String(page[PAGE_FIELDS[i]]||&quot;&quot;).trim()) return false;
+  }
+  if((page.stopRows||[]).some(function(s){ return !isStopEmpty(s); })) return false;
+  if((page.rows||[]).some(function(r){ return !isRowEmpty(r); })) return false;
+  return true;
+}
+function sanitizePage(s){
+  var page = blankPage();
+  page.stopRows = [];
+  page.rows = [];
+  if(s &amp;&amp; typeof s === &quot;object&quot;){
+    PAGE_FIELDS.forEach(function(k){
+      if(typeof s[k] === &quot;string&quot;) page[k] = s[k];
+    });
+    if(Array.isArray(s.rows)) page.rows = s.rows.map(function(r){
+      var b = blankRow();
+      for(var kk in b){ if(r &amp;&amp; r[kk] !== undefined) b[kk] = r[kk]; }
+      return b;
+    });
+    if(Array.isArray(s.stopRows)){
+      page.stopRows = s.stopRows.slice(0,10).map(function(r){
+        var b = blankStop();
+        for(var kk2 in b){ if(r &amp;&amp; typeof r[kk2] === &quot;string&quot;) b[kk2] = r[kk2]; }
+        return b;
+      });
+    }else if(typeof s.stops === &quot;string&quot; &amp;&amp; s.stops.trim()){
+      /* 更旧版只有停靠州字符串，转成逐站行，州不丢失，邮编/货号/备注留空待补 */
+      page.stopRows = s.stops.split(/[\s,，、;；\/]+/)
+        .map(function(x){ return x.trim().toUpperCase(); })
+        .filter(function(x){ return x.length &gt; 0; })
+        .slice(0,10)
+        .map(function(st){ var b = blankStop(); b.state = st; return b; });
+    }
+  }
+  /* 加油行上限 14：旧数据若超过，先去掉空行，仍超过才截到 14 行 */
+  while(page.rows.length &gt; MAX_FUEL_ROWS){
+    var emptyIdx = -1;
+    for(var ei = page.rows.length - 1; ei &gt;= 0; ei--){
+      if(isRowEmpty(page.rows[ei])){ emptyIdx = ei; break; }
+    }
+    if(emptyIdx === -1){ page.rows = page.rows.slice(0, MAX_FUEL_ROWS); break; }
+    page.rows.splice(emptyIdx, 1);
+  }
+  if(!page.stopRows.length) page.stopRows = [blankStop(), blankStop(), blankStop()];
+  if(!page.rows.length) page.rows = [blankRow(), blankRow(), blankRow()];
+  return page;
+}
+var pages = [blankPage()];
+var currentPage = 0;
+var state = pages[0]; /* state 始终指向当前页，导出/预览/总计只看当前页 */
+function loadState(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var s = JSON.parse(raw);
+      if(s &amp;&amp; Array.isArray(s.pages) &amp;&amp; s.pages.length){
+        pages = s.pages.map(sanitizePage);
+        currentPage = (typeof s.current === &quot;number&quot; &amp;&amp; isFinite(s.current))
+          ? Math.floor(s.current) : 0;
+      }else if(s &amp;&amp; typeof s === &quot;object&quot;){
+        /* 旧版单页数据：整页原样变成第 1 页 */
+        pages = [sanitizePage(s)];
+        currentPage = 0;
+      }
+    }
+  }catch(e){}
+  if(!pages.length) pages = [blankPage()];
+  if(currentPage &lt; 0) currentPage = 0;
+  if(currentPage &gt;= pages.length) currentPage = pages.length - 1;
+  state = pages[currentPage];
+}
+var saveTimer = null;
+function saveState(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(function(){
+    try{
+      localStorage.setItem(LS_KEY, JSON.stringify(
+        {v:2, current:currentPage, pages:pages}));
+    }catch(e){}
+  }, 150);
+}
+
+/* ================= 工具 ================= */
+function $(id){ return document.getElementById(id); }
+function num(v){ var n = parseFloat(String(v).replace(/[^0-9.\-]/g,&quot;&quot;)); return isNaN(n) ? null : n; }
+function r2(n){ return Math.round((n + Number.EPSILON) * 100) / 100; }
+function fmtMoney(n){ return n === null ? &quot;&quot; : n.toFixed(2); }
+function fmtGal(n){ return n === null ? &quot;&quot; : n.toFixed(3); }
+function fmtDate(iso){
+  if(!iso) return &quot;&quot;;
+  var p = iso.split(&quot;-&quot;);
+  if(p.length !== 3) return iso;
+  /* 与正式提交的 IVDR 一致：只写月/日，如 12/20，不带年份 */
+  return p[1] + &quot;/&quot; + p[2];
+}
+function rowDiesel(r){
+  if(r.dieselManual){ return num(r.diesel); }
+  var g = num(r.gallons), p = num(r.price);
+  if(g === null || p === null) return num(r.diesel);
+  return r2(g * p);
+}
+function rowTotal(r){
+  var d = rowDiesel(r), f = num(r.def);
+  if(d === null &amp;&amp; f === null) return null;
+  return r2((d || 0) + (f || 0));
+}
+function isRowEmpty(r){
+  return !r.date &amp;&amp; !r.city.trim() &amp;&amp; !r.state.trim() &amp;&amp; !r.zip.trim() &amp;&amp;
+         !String(r.gallons).trim() &amp;&amp; !String(r.price).trim() &amp;&amp;
+         !String(r.diesel).trim() &amp;&amp; !String(r.def).trim();
+}
+function filledRows(){ return state.rows.filter(function(r){ return !isRowEmpty(r); }); }
+/* 导出和预览用：按日期从早到晚排；同一天保持填写的先后；没填日期的放最后。不改动填写区的顺序 */
+function rowsByDate(){
+  return filledRows().map(function(r, i){ return {r:r, i:i}; }).sort(function(a, b){
+    if(a.r.date !== b.r.date){
+      if(!a.r.date) return 1;
+      if(!b.r.date) return -1;
+      return a.r.date &lt; b.r.date ? -1 : 1;
+    }
+    return a.i - b.i;
+  }).map(function(x){ return x.r; });
+}
+function totals(){
+  var g = 0, d = 0, f = 0;
+  filledRows().forEach(function(r){
+    var gv = num(r.gallons); if(gv !== null) g += gv;
+    var dv = rowDiesel(r); if(dv !== null) d += dv;
+    var fv = num(r.def); if(fv !== null) f += fv;
+  });
+  return { gallons: Math.round(g*1000)/1000, diesel: r2(d), def: r2(f), grand: r2(d+f) };
+}
+function distance(){
+  var a = num(state.odoBegin), b = num(state.odoEnd);
+  if(a === null || b === null) return null;
+  return Math.round(b - a);
+}
+var toastTimer = null;
+function toast(msg){
+  var t = $(&quot;toast&quot;); t.textContent = msg; t.classList.add(&quot;show&quot;);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ t.classList.remove(&quot;show&quot;); }, 2600);
+}
+
+/* ================= 表格版式模型（与原 IVDR 表一致） =================
+   坐标单位 pt，表格总宽 538。每个 cell: x0,x1 为横向边界，text 可含 \n。
+   fill: label / hdr / banner / null；num 为数值，fmt 为数字格式。 */
+var LABEL_BG = &quot;#D9E1F2&quot;, HDR_BG = &quot;#BDD7EE&quot;, BANNER_BG = &quot;#2F5496&quot;;
+function buildModel(){
+  var rows = rowsByDate(), tot = totals(), dist = distance();
+  var stopRows = (state.stopRows || []).slice(0,10);
+  var drivers = [state.driver1.trim(), state.driver2.trim()].filter(Boolean).join(&quot;\n&quot;);
+  var begin = num(state.odoBegin), end = num(state.odoEnd);
+  var model = [];
+  function R(h, cells){ model.push({h:h, cells:cells}); }
+  function C(x0,x1,text,o){ o = o || {}; o.x0=x0; o.x1=x1; o.text=text||&quot;&quot;; return o; }
+  /* 表头 8 列边界 */
+  R(26,[C(0,538,&quot;INDIVIDUAL VEHICLE DISTANCE RECORDS (IVDRs)&quot;,{size:12})]);
+  R(22,[C(0,538,&quot;个人行程记录表&quot;,{size:12})]);
+  R(42,[
+    C(0,122,&quot;DRIVER NAME:\n驾驶员姓名：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(122,232,drivers,{}),
+    C(232,340,&quot;DEPARTURE DATE:\n出发日期：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(340,397,fmtDate(state.departure),{}),
+    C(397,462,&quot;RETURN DATE:\n回程日期：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(462,538,fmtDate(state.returnDate),{})
+  ]);
+  R(42,[
+    C(0,122,&quot;DRIVER SIGNATURE:\n驾驶员签字：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(122,232,state.signature.trim(),{}),
+    C(232,340,&quot;DEPARTURE LOCATION:\n出发地点：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(340,397,state.origin.trim().toUpperCase(),{}),
+    C(397,462,&quot;DESTINATION:\n终点：&quot;,{fill:&quot;label&quot;,bold:true,size:7.5}),
+    C(462,538,state.destination.trim().toUpperCase(),{})
+  ]);
+  R(86,[
+    C(0,67,&quot;TRUCK NUMBER\n车头：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(67,122,state.truck.trim(),{}),
+    C(122,182,&quot;TRAILER NUMBER\n柜子：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(182,232,state.trailer.trim(),{}),
+    C(232,340,&quot;ODOMETER / HUBODOMETER\nBEGINNING READING\n里程表原始读数：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(340,397,&quot;&quot;,{num:begin,fmt:&quot;int&quot;}),
+    C(397,462,&quot;ODOMETER / HUBODOMETER\nENDING READING\n里程表结束读数：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(462,538,&quot;&quot;,{num:end,fmt:&quot;int&quot;})
+  ]);
+  R(28,[
+    C(0,122,&quot;TOTAL DISTANCE\n总里程数：&quot;,{fill:&quot;label&quot;,bold:true,size:10}),
+    C(122,232,&quot;&quot;,{num:dist,fmt:&quot;int&quot;}),
+    C(232,538,&quot;COMPANY NAME: &quot;,{align:&quot;left&quot;})
+  ]);
+  /* 加油 9 列边界 */
+  var fx = [0,57,122,172,217,287,347,412,472,538];
+  R(24,[C(0,538,&quot;FUEL 加油情况&quot;,{fill:&quot;banner&quot;,bold:true,size:13,color:&quot;#FFFFFF&quot;})]);
+  var heads = [&quot;DATE\n日期&quot;,&quot;CITY\n城市&quot;,&quot;STATE\n州名&quot;,&quot;ZIP\n邮编&quot;,&quot;DIESEL GALLONS\n柴油加仑&quot;,
+               &quot;DIESEL PRICE\n柴油价格&quot;,&quot;DIESEL TOTAL\n柴油总价&quot;,&quot;DEF TOTAL\nDEF总价&quot;,&quot;TOTAL\n所有总价&quot;];
+  R(30, heads.map(function(t,i){ return C(fx[i],fx[i+1],t,{fill:&quot;hdr&quot;,bold:true,size:8.5}); }));
+  var nFuel = MAX_FUEL_ROWS; /* 预览/导出加油区固定 14 行，与原表一致 */
+  for(var i=0;i&lt;nFuel;i++){
+    var r = rows[i];
+    if(!r){ R(18, fx.slice(0,9).map(function(x,j){ return C(x,fx[j+1],&quot;&quot;,{}); })); continue; }
+    R(18,[
+      C(fx[0],fx[1],fmtDate(r.date),{size:10.5}),
+      C(fx[1],fx[2],r.city.trim(),{size:10.5}),
+      C(fx[2],fx[3],r.state.trim().toUpperCase(),{size:10.5}),
+      C(fx[3],fx[4],r.zip.trim(),{size:10.5}),
+      C(fx[4],fx[5],&quot;&quot;,{num:num(r.gallons),fmt:&quot;gal&quot;,size:10.5}),
+      C(fx[5],fx[6],&quot;&quot;,{num:num(r.price),fmt:&quot;gal&quot;,size:10.5}),
+      C(fx[6],fx[7],&quot;&quot;,{num:rowDiesel(r),fmt:&quot;money&quot;,size:10.5}),
+      C(fx[7],fx[8],&quot;&quot;,{num:num(r.def),fmt:&quot;money&quot;,size:10.5}),
+      C(fx[8],fx[9],&quot;&quot;,{num:rowTotal(r),fmt:&quot;money&quot;,size:10.5})
+    ]);
+  }
+  R(24,[
+    C(0,217,&quot;总计：&quot;,{bold:true}),
+    C(217,287,&quot;&quot;,{num:tot.gallons,fmt:&quot;gal&quot;,bold:true}),
+    C(287,347,&quot;总计：&quot;,{bold:true}),
+    C(347,412,&quot;&quot;,{num:tot.diesel,fmt:&quot;money&quot;,bold:true}),
+    C(412,472,&quot;&quot;,{num:tot.def,fmt:&quot;money&quot;,bold:true}),
+    C(472,538,&quot;&quot;,{num:tot.grand,fmt:&quot;money&quot;,bold:true})
+  ]);
+  /* 行程 STOP 表（原表第25行表头）：行程 A:B | 州 C | 邮编 D | 提卸货号 E:F | 备注 G:I
+     列边界与加油表共用同一网格：A0 B57 C122 D172 E217 F287 G347 H412 I472，右界538 */
+  var sx = [0,122,172,217,347,538];
+  var sheads = [&quot;行程&quot;,&quot;州&quot;,&quot;邮编&quot;,&quot;提卸货号&quot;,&quot;备注&quot;];
+  R(22, sheads.map(function(t,i){ return C(sx[i],sx[i+1],t,{fill:&quot;hdr&quot;,bold:true}); }));
+  for(var j=0;j&lt;10;j++){
+    var sr = stopRows[j] || blankStop();
+    R(18,[
+      C(sx[0],sx[1],&quot;STOP &quot; + (j+1),{bold:true,align:&quot;left&quot;,size:10.5}),
+      C(sx[1],sx[2],String(sr.state||&quot;&quot;).trim().toUpperCase(),{size:10.5}),
+      C(sx[2],sx[3],String(sr.zip||&quot;&quot;).trim(),{size:10.5}),
+      C(sx[3],sx[4],String(sr.cargo||&quot;&quot;).trim(),{size:10.5}),
+      C(sx[4],sx[5],String(sr.note||&quot;&quot;).trim(),{size:10.5})
+    ]);
+  }
+  return model;
+}
+function cellText(c){
+  if(c.num !== undefined &amp;&amp; c.num !== null){
+    if(c.fmt === &quot;money&quot;) return c.num.toFixed(2);
+    if(c.fmt === &quot;gal&quot;) return c.num.toFixed(3);
+    return String(Math.round(c.num));
+  }
+  return c.text || &quot;&quot;;
+}
+
+/* ================= Canvas 绘制（预览 / 照片共用） ================= */
+function drawForm(canvas, scale){
+  var PAGE_W = 595, PAGE_H = 842, TABLE_W = 538;
+  canvas.width = Math.round(PAGE_W * scale);
+  canvas.height = Math.round(PAGE_H * scale);
+  var ctx = canvas.getContext(&quot;2d&quot;);
+  ctx.fillStyle = &quot;#ffffff&quot;;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  var model = buildModel();
+  var contentH = model.reduce(function(a,r){ return a + r.h; }, 0);
+  /* 尽量填满 A4 竖版一页：按可用高度放大，但不超可用宽度；上下居中留边 */
+  var fit = Math.min((PAGE_W - 56) / TABLE_W, (PAGE_H - 64) / contentH);
+  var s = scale * fit;
+  var ox = (PAGE_W - TABLE_W * fit) / 2 * scale;
+  var oy = (PAGE_H - contentH * fit) / 2 * scale;
+  ctx.textBaseline = &quot;middle&quot;;
+  var y = oy;
+  model.forEach(function(row){
+    var rh = row.h * s;
+    row.cells.forEach(function(c){
+      var x = ox + c.x0 * s, w = (c.x1 - c.x0) * s;
+      if(c.fill){
+        ctx.fillStyle = c.fill === &quot;label&quot; ? LABEL_BG : c.fill === &quot;hdr&quot; ? HDR_BG : BANNER_BG;
+        ctx.fillRect(x, y, w, rh);
+      }
+      ctx.strokeStyle = &quot;#000000&quot;;
+      ctx.lineWidth = Math.max(1, s * 0.9);
+      ctx.strokeRect(x, y, w, rh);
+      var text = cellText(c);
+      if(!text) return;
+      var size = (c.size || 11) * s;
+      ctx.fillStyle = c.color || &quot;#000000&quot;;
+      var pad = 4 * s, maxW = w - pad * 2;
+      function setFont(){ ctx.font = (c.bold ? &quot;bold &quot; : &quot;&quot;) + size + &quot;px Arial, &#x27;PingFang SC&#x27;, &#x27;Microsoft YaHei&#x27;, sans-serif&quot;; }
+      /* 按单词换行（不把 TRAILER NUMBER 这类词从中间拆开），
+         单个词本身太宽或总行高超出行高时才缩小字号 */
+      var wordOverflow = false;
+      function wrapLines(){
+        setFont();
+        wordOverflow = false;
+        var out = [];
+        text.split(&quot;\n&quot;).forEach(function(part){
+          if(ctx.measureText(part).width &lt;= maxW){ out.push(part); return; }
+          var cur = &quot;&quot;;
+          part.split(&quot; &quot;).forEach(function(word){
+            if(ctx.measureText(word).width &gt; maxW){
+              wordOverflow = true;
+              if(cur){ out.push(cur); cur = &quot;&quot;; }
+              var piece = &quot;&quot;;
+              for(var i=0;i&lt;word.length;i++){
+                if(ctx.measureText(piece + word[i]).width &gt; maxW &amp;&amp; piece){
+                  out.push(piece); piece = word[i];
+                }else piece += word[i];
+              }
+              cur = piece;
+              return;
+            }
+            var trial = cur ? cur + &quot; &quot; + word : word;
+            if(ctx.measureText(trial).width &gt; maxW &amp;&amp; cur){ out.push(cur); cur = word; }
+            else cur = trial;
+          });
+          if(cur) out.push(cur);
+        });
+        return out;
+      }
+      var lines = wrapLines();
+      while((wordOverflow || lines.length * size * 1.18 &gt; rh - 3 * s) &amp;&amp; size &gt; 6.2 * s){
+        size *= 0.93;
+        lines = wrapLines();
+      }
+      setFont();
+      var lineH = size * 1.18;
+      var startY = y + rh/2 - (lines.length - 1) * lineH / 2;
+      lines.forEach(function(line, li){
+        var tx;
+        if(c.align === &quot;left&quot;){ ctx.textAlign = &quot;left&quot;; tx = x + pad; }
+        else { ctx.textAlign = &quot;center&quot;; tx = x + w/2; }
+        ctx.fillText(line, tx, startY + li * lineH);
+      });
+    });
+    y += rh;
+  });
+  return canvas;
+}
+var previewTimer = null;
+function renderPreview(){
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(function(){ drawForm($(&quot;preview&quot;), 2); }, 120);
+}
+
+function xmlEsc(s){
+  return String(s).replace(/&amp;/g,&quot;&amp;amp;&quot;).replace(/&lt;/g,&quot;&amp;lt;&quot;).replace(/&gt;/g,&quot;&amp;gt;&quot;)
+    .replace(/&quot;/g,&quot;&amp;quot;&quot;);
+}
+
+/* ================= 照片（PNG）生成 ================= */
+function dataUrlBytes(url){
+  var b64 = url.split(&quot;,&quot;)[1], bin = atob(b64), out = new Uint8Array(bin.length);
+  for(var i=0;i&lt;bin.length;i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+function buildPng(){
+  var canvas = drawForm(document.createElement(&quot;canvas&quot;), 2.5);
+  return dataUrlBytes(canvas.toDataURL(&quot;image/png&quot;));
+}
+
+/* ================= 导出（分享优先，不行再下载） ================= */
+function fileBase(){
+  var d = state.departure ? state.departure.replace(/-/g,&quot;&quot;) :
+    new Date().toISOString().slice(0,10).replace(/-/g,&quot;&quot;);
+  return &quot;IVDR-&quot; + d;
+}
+var exportImageUrl = null;
+function showExportImage(blob, filename){
+  var holder = $(&quot;exportImageHolder&quot;), wrap = $(&quot;exportImageWrap&quot;);
+  if(exportImageUrl) URL.revokeObjectURL(exportImageUrl);
+  exportImageUrl = URL.createObjectURL(blob);
+  holder.innerHTML = &quot;&quot;;
+  var img = document.createElement(&quot;img&quot;);
+  img.id = &quot;exportImage&quot;;
+  img.alt = filename;
+  img.src = exportImageUrl;
+  holder.appendChild(img);
+  wrap.classList.add(&quot;show&quot;);
+  return wrap;
+}
+function hideExportImage(){
+  /* 内容改过或换了页之后，旧的导出照片作废，避免发出旧版 */
+  var wrap = $(&quot;exportImageWrap&quot;);
+  if(!wrap || !wrap.classList.contains(&quot;show&quot;)) return;
+  wrap.classList.remove(&quot;show&quot;);
+  $(&quot;exportImageHolder&quot;).innerHTML = &quot;&quot;;
+  if(exportImageUrl){ URL.revokeObjectURL(exportImageUrl); exportImageUrl = null; }
+}
+function isIOS(){
+  var ua = navigator.userAgent || &quot;&quot;;
+  return /iPhone|iPad|iPod/.test(ua) ||
+    (/Macintosh/.test(ua) &amp;&amp; navigator.maxTouchPoints &gt; 1);
+}
+function exportPhoto(mode){
+  var filename = fileBase() + &quot;.png&quot;;
+  var blob = new Blob([buildPng()], {type:&quot;image/png&quot;});
+  /* 照片先显示在页面下方预览 */
+  var imageWrap = showExportImage(blob, filename);
+  var file = null;
+  try{ file = new File([blob], filename, {type:&quot;image/png&quot;}); }catch(e){}
+  var canShareFile = !!(file &amp;&amp; navigator.canShare &amp;&amp;
+    navigator.canShare({files:[file]}) &amp;&amp; navigator.share);
+  /* 分享照片：走系统分享面板；保存到本地：只有 iPhone 走分享面板选「存储图像」，
+     安卓/电脑直接下载 */
+  var useSharePanel = canShareFile &amp;&amp; (mode === &quot;share&quot; || isIOS());
+  if(useSharePanel){
+    /* 只传文件本身，不带 title/text/url，带了微信会把它变成链接卡片而不是照片 */
+    navigator.share({files:[file]}).catch(function(err){
+      if(err &amp;&amp; err.name === &quot;AbortError&quot;){
+        imageWrap.scrollIntoView({behavior:&quot;smooth&quot;, block:&quot;center&quot;});
+        toast(&quot;已取消，照片已显示在下方&quot;);
+        return;
+      }
+      download(blob, filename);
+      imageWrap.scrollIntoView({behavior:&quot;smooth&quot;, block:&quot;center&quot;});
+    });
+    return;
+  }
+  download(blob, filename);
+  imageWrap.scrollIntoView({behavior:&quot;smooth&quot;, block:&quot;center&quot;});
+}
+function download(blob, filename){
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement(&quot;a&quot;);
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  toast(&quot;已生成 &quot; + filename);
+}
+/* ================= 界面渲染 ================= */
+var HEAD_FIELDS = [&quot;driver1&quot;,&quot;driver2&quot;,&quot;departure&quot;,&quot;returnDate&quot;,&quot;origin&quot;,&quot;destination&quot;,
+                   &quot;truck&quot;,&quot;trailer&quot;,&quot;odoBegin&quot;,&quot;odoEnd&quot;,&quot;signature&quot;];
+function renderHead(){
+  HEAD_FIELDS.forEach(function(k){ $(k).value = state[k]; });
+}
+function fieldHtml(label, key, attrs, value, cls){
+  return &#x27;&lt;label class=&quot;f&#x27;+(cls ? &quot; &quot; + cls : &quot;&quot;)+&#x27;&quot;&gt;&lt;span&gt;&#x27;+label+&#x27;&lt;/span&gt;&lt;input data-k=&quot;&#x27;+key+&#x27;&quot; &#x27;+attrs+
+    &#x27; value=&quot;&#x27;+xmlEsc(value).replace(/&quot;/g,&quot;&amp;quot;&quot;)+&#x27;&quot;&gt;&lt;/label&gt;&#x27;;
+}
+function validateStop(card){
+  var zip = card.querySelector(&#x27;[data-k=&quot;zip&quot;]&#x27;);
+  if(zip) zip.classList.toggle(&quot;bad&quot;, zip.value.trim() !== &quot;&quot; &amp;&amp; !/^\d{5}$/.test(zip.value.trim()));
+  var st = card.querySelector(&#x27;[data-k=&quot;state&quot;]&#x27;);
+  if(st) st.classList.toggle(&quot;bad&quot;, st.value.trim() !== &quot;&quot; &amp;&amp; !/^[A-Za-z]{2}$/.test(st.value.trim()));
+}
+function renderStopRows(){
+  var box = $(&quot;stopRows&quot;);
+  box.innerHTML = state.stopRows.map(function(s, i){
+    return &#x27;&lt;div class=&quot;row-card stop-card&quot; data-i=&quot;&#x27;+i+&#x27;&quot;&gt;&#x27;+
+      &#x27;&lt;div class=&quot;row-head&quot;&gt;&lt;b&gt;STOP &#x27;+(i+1)+&#x27;&lt;/b&gt;&#x27;+
+      &#x27;&lt;button class=&quot;clear-stop-btn&quot; type=&quot;button&quot; data-role=&quot;clear-stop&quot;&gt;重填&lt;/button&gt;&lt;/div&gt;&#x27;+
+      &#x27;&lt;div class=&quot;grid&quot;&gt;&#x27;+
+      fieldHtml(&quot;州&quot;,&quot;state&quot;,&#x27;type=&quot;text&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; maxlength=&quot;2&quot; placeholder=&quot;州缩写&quot;&#x27;,s.state)+
+      fieldHtml(&quot;邮编 ZIP（5位）&quot;,&quot;zip&quot;,&#x27;type=&quot;text&quot; inputmode=&quot;numeric&quot; autocomplete=&quot;off&quot; maxlength=&quot;5&quot; placeholder=&quot;5 位数字&quot;&#x27;,s.zip)+
+      fieldHtml(&quot;提卸货号&quot;,&quot;cargo&quot;,&#x27;type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;提货 / 卸货货号&quot;&#x27;,s.cargo,&quot;full&quot;)+
+      fieldHtml(&quot;备注（可空）&quot;,&quot;note&quot;,&#x27;type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;备注&quot;&#x27;,s.note,&quot;full&quot;)+
+      &#x27;&lt;/div&gt;&#x27;+
+      &#x27;&lt;/div&gt;&#x27;;
+  }).join(&quot;&quot;);
+  box.querySelectorAll(&quot;.stop-card&quot;).forEach(function(card){
+    var i = Number(card.getAttribute(&quot;data-i&quot;));
+    card.querySelectorAll(&quot;input[data-k]&quot;).forEach(function(inp){
+      inp.addEventListener(&quot;input&quot;, function(){
+        state.stopRows[i][inp.getAttribute(&quot;data-k&quot;)] = inp.value;
+        validateStop(card);
+        afterChange(false);
+      });
+      inp.addEventListener(&quot;blur&quot;, function(){ validateStop(card); });
+    });
+    validateStop(card);
+    var clearBtn = card.querySelector(&#x27;[data-role=&quot;clear-stop&quot;]&#x27;);
+    if(clearBtn) clearBtn.addEventListener(&quot;click&quot;, function(){
+      if(isStopEmpty(state.stopRows[i])){
+        toast(&quot;STOP &quot; + (i+1) + &quot; 已经是空的&quot;);
+        return;
+      }
+      confirmModal(&quot;重填 STOP &quot; + (i+1) + &quot;？&quot;,
+        &quot;只清空这一站填的州、邮编、提卸货号和备注，这一站还在，编号不变，其他站不受影响。&quot;, function(){
+        state.stopRows[i] = blankStop();
+        renderStopRows();
+        afterChange(false);
+        toast(&quot;STOP &quot; + (i+1) + &quot; 已清空，可以重填了&quot;);
+      });
+    });
+  });
+  var addBtn = $(&quot;addStop&quot;);
+  addBtn.disabled = state.stopRows.length &gt;= 10;
+  $(&quot;stopHint&quot;).textContent = state.stopRows.length &gt;= 10
+    ? &quot;已到 10 站上限（STOP 1–10），不能再添加。&quot;
+    : &quot;当前 &quot; + state.stopRows.length + &quot; 站，最多 10 站。&quot;;
+}
+function renderRows(){
+  var box = $(&quot;rows&quot;);
+  box.innerHTML = state.rows.map(function(r, i){
+    var d = rowDiesel(r), t = rowTotal(r);
+    return &#x27;&lt;div class=&quot;row-card&quot; data-i=&quot;&#x27;+i+&#x27;&quot;&gt;&#x27;+
+      &#x27;&lt;div class=&quot;row-head&quot;&gt;&lt;b&gt;第 &#x27;+(i+1)+&#x27; 次加油&lt;/b&gt;&#x27;+
+      &#x27;&lt;span class=&quot;sum&quot;&gt;本行合计 &lt;b data-role=&quot;rowTotal&quot;&gt;&#x27;+(t===null?&quot;—&quot;:&quot;$&quot;+t.toFixed(2))+&#x27;&lt;/b&gt;&lt;/span&gt;&#x27;+
+      &#x27;&lt;button class=&quot;del-btn&quot; type=&quot;button&quot; data-role=&quot;clear-row&quot;&gt;重填&lt;/button&gt;&lt;/div&gt;&#x27;+
+      &#x27;&lt;div class=&quot;grid&quot;&gt;&#x27;+
+      fieldHtml(&quot;日期&quot;,&quot;date&quot;,&#x27;type=&quot;date&quot;&#x27;,r.date)+
+      fieldHtml(&quot;城市&quot;,&quot;city&quot;,&#x27;type=&quot;text&quot; autocomplete=&quot;off&quot; placeholder=&quot;填城市&quot;&#x27;,r.city)+
+      fieldHtml(&quot;州&quot;,&quot;state&quot;,&#x27;type=&quot;text&quot; autocomplete=&quot;off&quot; autocapitalize=&quot;characters&quot; maxlength=&quot;2&quot; placeholder=&quot;州缩写&quot;&#x27;,r.state)+
+      fieldHtml(&quot;ZIP 邮编（5位）&quot;,&quot;zip&quot;,&#x27;type=&quot;text&quot; inputmode=&quot;numeric&quot; autocomplete=&quot;off&quot; maxlength=&quot;5&quot; placeholder=&quot;5 位数字&quot;&#x27;,r.zip)+
+      fieldHtml(&quot;柴油加仑&quot;,&quot;gallons&quot;,&#x27;type=&quot;text&quot; inputmode=&quot;decimal&quot; autocomplete=&quot;off&quot; placeholder=&quot;填加仑数&quot;&#x27;,r.gallons)+
+      fieldHtml(&quot;单价 $/加仑&quot;,&quot;price&quot;,&#x27;type=&quot;text&quot; inputmode=&quot;decimal&quot; autocomplete=&quot;off&quot; placeholder=&quot;填单价&quot;&#x27;,r.price)+
+      &#x27;&lt;label class=&quot;f&quot;&gt;&lt;span&gt;柴油总价 $&lt;/span&gt;&lt;input data-k=&quot;diesel&quot; type=&quot;text&quot; inputmode=&quot;decimal&quot; &#x27;+
+        &#x27;autocomplete=&quot;off&quot; placeholder=&quot;自动算&quot; value=&quot;&#x27;+(d===null?&quot;&quot;:d.toFixed(2))+&#x27;&quot;&gt;&#x27;+
+        &#x27;&lt;span class=&quot;auto-note&quot; data-role=&quot;manualNote&quot;&#x27;+(r.dieselManual?&#x27; style=&quot;display:block&quot;&#x27;:&#x27;&#x27;)+
+        &#x27;&gt;已手动改过 &lt;button type=&quot;button&quot; data-role=&quot;autoBtn&quot;&gt;恢复自动计算&lt;/button&gt;&lt;/span&gt;&lt;/label&gt;&#x27;+
+      fieldHtml(&quot;DEF 金额 $（没有可空）&quot;,&quot;def&quot;,&#x27;type=&quot;text&quot; inputmode=&quot;decimal&quot; autocomplete=&quot;off&quot; placeholder=&quot;填 DEF 金额&quot;&#x27;,r.def)+
+      &#x27;&lt;/div&gt;&#x27;+
+      &#x27;&lt;/div&gt;&#x27;;
+  }).join(&quot;&quot;);
+  box.querySelectorAll(&quot;.row-card&quot;).forEach(function(card){
+    var i = Number(card.getAttribute(&quot;data-i&quot;));
+    card.querySelectorAll(&quot;input[data-k]&quot;).forEach(function(inp){
+      inp.addEventListener(&quot;input&quot;, function(){ onRowInput(i, inp, card); });
+      inp.addEventListener(&quot;blur&quot;, function(){ validateRow(card); });
+    });
+    card.querySelector(&#x27;[data-role=&quot;clear-row&quot;]&#x27;).addEventListener(&quot;click&quot;, function(){
+      if(isRowEmpty(state.rows[i])){
+        toast(&quot;第 &quot; + (i+1) + &quot; 次加油已经是空的&quot;);
+        return;
+      }
+      confirmModal(&quot;重填第 &quot; + (i+1) + &quot; 次加油？&quot;,
+        &quot;只清空这一行填的日期、城市、州、邮编、加仑、单价、柴油总价和 DEF。这一行还在，编号不变，其他行和表头、停靠站都不受影响，总计会重新算。&quot;, function(){
+        state.rows[i] = blankRow();
+        afterChange(true);
+        toast(&quot;第 &quot; + (i+1) + &quot; 次加油已清空，可以重填了&quot;);
+      });
+    });
+    var autoBtn = card.querySelector(&#x27;[data-role=&quot;autoBtn&quot;]&#x27;);
+    if(autoBtn) autoBtn.addEventListener(&quot;click&quot;, function(e){
+      e.preventDefault();
+      state.rows[i].dieselManual = false;
+      afterChange(true);
+    });
+    validateRow(card);
+  });
+  var addBtn = $(&quot;addRow&quot;);
+  addBtn.disabled = state.rows.length &gt;= MAX_FUEL_ROWS;
+  $(&quot;rowHint&quot;).textContent = state.rows.length &gt;= MAX_FUEL_ROWS
+    ? &quot;已到 14 行上限（表格加油区共 14 行），不能再添加；填错的点该行「重填」清空再填。&quot;
+    : &quot;当前 &quot; + state.rows.length + &quot; 次，最多 14 次。&quot;;
+}
+function validateRow(card){
+  var zip = card.querySelector(&#x27;[data-k=&quot;zip&quot;]&#x27;);
+  if(zip) zip.classList.toggle(&quot;bad&quot;, zip.value.trim() !== &quot;&quot; &amp;&amp; !/^\d{5}$/.test(zip.value.trim()));
+  var st = card.querySelector(&#x27;[data-k=&quot;state&quot;]&#x27;);
+  if(st) st.classList.toggle(&quot;bad&quot;, st.value.trim() !== &quot;&quot; &amp;&amp; !/^[A-Za-z]{2}$/.test(st.value.trim()));
+}
+function onRowInput(i, inp, card){
+  var r = state.rows[i], k = inp.getAttribute(&quot;data-k&quot;);
+  if(k === &quot;diesel&quot;){
+    r.diesel = inp.value;
+    r.dieselManual = inp.value.trim() !== &quot;&quot;;
+    var note = card.querySelector(&#x27;[data-role=&quot;manualNote&quot;]&#x27;);
+    if(note) note.style.display = r.dieselManual ? &quot;block&quot; : &quot;none&quot;;
+  }else{
+    r[k] = inp.value;
+    if((k === &quot;gallons&quot; || k === &quot;price&quot;) &amp;&amp; !r.dieselManual){
+      var d = rowDiesel(r);
+      var dInp = card.querySelector(&#x27;[data-k=&quot;diesel&quot;]&#x27;);
+      if(dInp) dInp.value = d === null ? &quot;&quot; : d.toFixed(2);
+      r.diesel = d === null ? &quot;&quot; : d.toFixed(2);
+    }
+  }
+  var t = rowTotal(r);
+  var el = card.querySelector(&#x27;[data-role=&quot;rowTotal&quot;]&#x27;);
+  if(el) el.textContent = t === null ? &quot;—&quot; : &quot;$&quot; + t.toFixed(2);
+  validateRow(card);
+  afterChange(false);
+}
+function renderTotals(){
+  var tot = totals(), dist = distance();
+  $(&quot;tDistance&quot;).textContent = dist === null ? &quot;—&quot; : dist.toLocaleString(&quot;en-US&quot;);
+  $(&quot;tGallons&quot;).textContent = tot.gallons.toFixed(3);
+  $(&quot;tDiesel&quot;).textContent = &quot;$&quot; + tot.diesel.toFixed(2);
+  $(&quot;tDef&quot;).textContent = &quot;$&quot; + tot.def.toFixed(2);
+  $(&quot;tGrand&quot;).textContent = &quot;$&quot; + tot.grand.toFixed(2);
+  $(&quot;distanceHint&quot;).textContent = dist === null ? &quot;&quot; :
+    (dist &lt; 0 ? &quot;⚠️ 结束里程比起始里程小，请检查一下填的数字。&quot; :
+                &quot;总里程 = 结束 − 起始 = &quot; + dist.toLocaleString(&quot;en-US&quot;) + &quot; 英里&quot;);
+}
+function afterChange(rerenderRows){
+  hideExportImage();
+  if(rerenderRows) renderRows();
+  renderTotals();
+  renderPager();
+  renderPreview();
+  saveState();
+}
+
+/* ================= 页码切换 ================= */
+function renderPager(){
+  $(&quot;pageInfo&quot;).textContent = &quot;第 &quot; + (currentPage+1) + &quot; 页 / 共 &quot; + pages.length + &quot; 页&quot;;
+  $(&quot;pageSub&quot;).textContent = pages.length &gt; 1
+    ? &quot;点下面页码可以返回旧页查看、修改、导出&quot;
+    : &quot;点底部「开启新的一页」后，这一页会保留&quot;;
+  $(&quot;prevPage&quot;).disabled = currentPage &lt;= 0;
+  $(&quot;nextPage&quot;).disabled = currentPage &gt;= pages.length - 1;
+  var box = $(&quot;pageChips&quot;);
+  box.innerHTML = pages.map(function(page, i){
+    var label = &quot;第 &quot; + (i+1) + &quot; 页 · &quot; +
+      (page.departure ? fmtDate(page.departure) : &quot;未填日期&quot;);
+    return &#x27;&lt;button type=&quot;button&quot; class=&quot;page-chip&#x27; + (i === currentPage ? &quot; active&quot; : &quot;&quot;) +
+      &#x27;&quot; data-page=&quot;&#x27; + i + &#x27;&quot;&gt;&#x27; + xmlEsc(label) + &#x27;&lt;/button&gt;&#x27;;
+  }).join(&quot;&quot;);
+  box.querySelectorAll(&quot;.page-chip&quot;).forEach(function(chip){
+    chip.addEventListener(&quot;click&quot;, function(){
+      switchPage(Number(chip.getAttribute(&quot;data-page&quot;)));
+    });
+  });
+}
+function renderCurrentPage(){
+  hideExportImage();
+  renderHead();
+  renderStopRows();
+  renderRows();
+  renderTotals();
+  renderPager();
+  renderPreview();
+  saveState();
+}
+function switchPage(idx){
+  if(idx &lt; 0 || idx &gt;= pages.length || idx === currentPage) return;
+  currentPage = idx;
+  state = pages[currentPage];
+  renderCurrentPage();
+  toast(&quot;已切换到第 &quot; + (currentPage+1) + &quot; 页 / 共 &quot; + pages.length + &quot; 页&quot;);
+}
+
+/* ================= 确认弹窗 ================= */
+var modalCb = null;
+function confirmModal(title, text, cb){
+  $(&quot;modalTitle&quot;).textContent = title;
+  $(&quot;modalText&quot;).textContent = text;
+  modalCb = cb;
+  $(&quot;modalMask&quot;).classList.add(&quot;show&quot;);
+}
+$(&quot;modalCancel&quot;).addEventListener(&quot;click&quot;, function(){ $(&quot;modalMask&quot;).classList.remove(&quot;show&quot;); modalCb = null; });
+$(&quot;modalConfirm&quot;).addEventListener(&quot;click&quot;, function(){
+  $(&quot;modalMask&quot;).classList.remove(&quot;show&quot;);
+  if(modalCb) modalCb();
+  modalCb = null;
+});
+$(&quot;modalMask&quot;).addEventListener(&quot;click&quot;, function(e){
+  if(e.target === $(&quot;modalMask&quot;)){ $(&quot;modalMask&quot;).classList.remove(&quot;show&quot;); modalCb = null; }
+});
+
+/* ================= 事件绑定 ================= */
+HEAD_FIELDS.forEach(function(k){
+  $(k).addEventListener(&quot;input&quot;, function(){
+    state[k] = $(k).value;
+    afterChange(false);
+  });
+});
+$(&quot;addStop&quot;).addEventListener(&quot;click&quot;, function(){
+  if(state.stopRows.length &gt;= 10){ toast(&quot;最多 10 站（STOP 1–10）&quot;); return; }
+  state.stopRows.push(blankStop());
+  renderStopRows();
+  afterChange(false);
+  var cards = document.querySelectorAll(&quot;.stop-card&quot;);
+  var last = cards[cards.length-1];
+  if(last) last.scrollIntoView({behavior:&quot;smooth&quot;, block:&quot;center&quot;});
+});
+$(&quot;addRow&quot;).addEventListener(&quot;click&quot;, function(){
+  if(state.rows.length &gt;= MAX_FUEL_ROWS){ toast(&quot;最多 14 次加油（表格加油区共 14 行）&quot;); return; }
+  state.rows.push(blankRow());
+  afterChange(true);
+  var cards = document.querySelectorAll(&quot;.row-card&quot;);
+  var last = cards[cards.length-1];
+  if(last) last.scrollIntoView({behavior:&quot;smooth&quot;, block:&quot;center&quot;});
+});
+function requestNewPage(){
+  if(isPageEmpty(state)){
+    toast(&quot;这一页还是空的，已经是新的一页了，不用重复开&quot;);
+    window.scrollTo({top:0, behavior:&quot;smooth&quot;});
+    return;
+  }
+  /* 当前页已经自动保存，保留不动；新开一页空白的切过去 */
+  pages.push(blankPage());
+  currentPage = pages.length - 1;
+  state = pages[currentPage];
+  renderCurrentPage();
+  window.scrollTo({top:0, behavior:&quot;smooth&quot;});
+  toast(&quot;已开启第 &quot; + pages.length + &quot; 页，原来的页都保留着，点顶部页码可以返回去看&quot;);
+}
+function requestClearAll(){
+  var clearing = currentPage;
+  var others = pages.length &gt; 1
+    ? &quot;其他 &quot; + (pages.length - 1) + &quot; 页不受影响。&quot;
+    : &quot;&quot;;
+  confirmModal(&quot;是否确认清空重填？&quot;,
+    &quot;只清空第 &quot; + (clearing+1) + &quot; 页的表头、行程停靠站和加油记录，&quot; + others +
+    &quot;清空后这一页不能恢复，请先确认已经导出保存。&quot;, function(){
+    pages[clearing] = blankPage();
+    if(currentPage === clearing) state = pages[currentPage];
+    renderCurrentPage();
+    window.scrollTo({top:0, behavior:&quot;smooth&quot;});
+    toast(&quot;第 &quot; + (clearing+1) + &quot; 页已清空，可以重新填了&quot;);
+  });
+}
+function requestDeletePage(){
+  if(pages.length &lt;= 1){
+    toast(&quot;只剩一页了，不能删；要重填点底部「清空重填」&quot;);
+    return;
+  }
+  var deleting = currentPage;
+  var label = pages[deleting].departure
+    ? &quot;（出发日期 &quot; + fmtDate(pages[deleting].departure) + &quot;）&quot; : &quot;&quot;;
+  confirmModal(&quot;删除第 &quot; + (deleting+1) + &quot; 页？&quot;,
+    &quot;第 &quot; + (deleting+1) + &quot; 页&quot; + label +
+    &quot;的表头、行程停靠站和加油记录会被删掉，不能恢复；其他页保留。&quot;, function(){
+    pages.splice(deleting, 1);
+    if(currentPage &gt;= pages.length) currentPage = pages.length - 1;
+    state = pages[currentPage];
+    renderCurrentPage();
+    window.scrollTo({top:0, behavior:&quot;smooth&quot;});
+    toast(&quot;已删除，现在是第 &quot; + (currentPage+1) + &quot; 页 / 共 &quot; + pages.length + &quot; 页&quot;);
+  });
+}
+$(&quot;clearAll&quot;).addEventListener(&quot;click&quot;, requestClearAll);
+$(&quot;stickyNew&quot;).addEventListener(&quot;click&quot;, requestNewPage);
+$(&quot;stickyClear&quot;).addEventListener(&quot;click&quot;, requestClearAll);
+$(&quot;prevPage&quot;).addEventListener(&quot;click&quot;, function(){ switchPage(currentPage - 1); });
+$(&quot;nextPage&quot;).addEventListener(&quot;click&quot;, function(){ switchPage(currentPage + 1); });
+$(&quot;deletePage&quot;).addEventListener(&quot;click&quot;, requestDeletePage);
+$(&quot;sharePhoto&quot;).addEventListener(&quot;click&quot;, function(){ exportPhoto(&quot;share&quot;); });
+$(&quot;savePhoto&quot;).addEventListener(&quot;click&quot;, function(){ exportPhoto(&quot;save&quot;); });
+$(&quot;stickyExport&quot;).addEventListener(&quot;click&quot;, function(){
+  $(&quot;sharePhoto&quot;).scrollIntoView({behavior:&quot;smooth&quot;, block:&quot;center&quot;});
+});
+
+/* ================= 油票拍照识别 =================
+   识别代码与 ocr-test/index.html 相同；识别结果必须先过核对界面，再填进空的加油行。 */
+(function () {
+  var workerPromise = null, busy = false, quiet = false, tail = Promise.resolve();
+  function setStatus(msg, pct) {
+    if (quiet &amp;&amp; pct !== null &amp;&amp; pct !== undefined) return; // 已经停了，后台收尾的进度不再显示
+    $(&quot;ocrStatus&quot;).textContent = msg;
+    var on = pct !== null &amp;&amp; pct !== undefined;
+    $(&quot;ocrBarWrap&quot;).style.display = on ? &quot;block&quot; : &quot;none&quot;;
+    if (on) $(&quot;ocrBar&quot;).style.width = Math.round(pct * 100) + &quot;%&quot;;
+  }
+  function setBusy(on) { busy = on; $(&quot;ocrBox&quot;).classList.toggle(&quot;busy&quot;, on); }
+
+  // 引擎用到时才从自己仓库的 ocr-engine 文件夹下载，下载后存在手机里，以后没信号也能用。
+  // 下载失败或太久没下完就清掉，下次拍照会重新下载
+  var ENGINE_DIR = new URL(&#x27;ocr-engine&#x27;, document.baseURI).href;
+  var ENGINE_CACHE = &#x27;trip-ocr-engine-7.0.0&#x27;;
+  var ENGINE_TIMEOUT = 180000;
+  function engineFile(name) {
+    var url = ENGINE_DIR + &#x27;/&#x27; + name;
+    var open = window.caches ? caches.open(ENGINE_CACHE).catch(function () { return null; }) : Promise.resolve(null);
+    return open.then(function (store) {
+      return (store ? store.match(url) : Promise.resolve(null)).catch(function () { return null; }).then(function (hit) {
+        if (hit) return hit.blob();
+        return fetch(url).then(function (r) {
+          if (!r.ok) throw new Error(&#x27;http &#x27; + r.status);
+          return r.blob();
+        }).then(function (b) {
+          if (!store) return b;
+          return store.put(url, new Response(b)).then(function () { return b; }, function () { return b; });
+        });
+      });
+    });
+  }
+  function blobText(blob) { return new Response(blob).text(); }
+  function blobBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var r = new FileReader();
+      r.onload = function () { resolve(String(r.result).split(&#x27;,&#x27;)[1]); };
+      r.onerror = reject; r.readAsDataURL(blob);
+    });
+  }
+  function hasSimd() {
+    try {
+      return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,5,1,96,0,1,123,3,2,1,0,10,10,1,8,0,65,0,253,15,253,98,11]));
+    } catch (e) { return false; }
+  }
+  // 返回识别线程的地址：核心、语言数据、线程脚本合成一个，不再另外联网
+  function loadEngine() {
+    var names = [&#x27;tesseract.min.js&#x27;, &#x27;worker.min.js&#x27;, hasSimd() ? &#x27;tesseract-core-simd-lstm.wasm.js&#x27; : &#x27;tesseract-core-lstm.wasm.js&#x27;, &#x27;eng.traineddata.gz&#x27;];
+    var done = 0;
+    return Promise.all(names.map(function (n) {
+      return engineFile(n).then(function (b) { done++; setStatus(&#x27;正在准备识别引擎（第一次用要下载约 4–5 MB）…&#x27;, 0.05 + done * 0.05); return b; });
+    })).then(function (f) {
+      return Promise.all([blobText(f[0]), blobBase64(f[3])]).then(function (t) {
+        if (!window.Tesseract) {
+          var s = document.createElement(&#x27;script&#x27;);
+          s.textContent = t[0] + &#x27;;window.Tesseract=Tesseract;&#x27;;
+          document.head.appendChild(s);
+        }
+        if (!window.Tesseract) throw new Error(&#x27;script&#x27;);
+        var pre = &#x27;var __d=&quot;&#x27; + t[1] + &#x27;&quot;;self.fetch=function(){var s=atob(__d),u=new Uint8Array(s.length);&#x27; +
+          &#x27;for(var i=0;i&lt;s.length;i++)u[i]=s.charCodeAt(i);return Promise.resolve(new Response(u));};\n&#x27;;
+        return URL.createObjectURL(new Blob([pre, f[2], &#x27;\n;&#x27;, f[1]], { type: &#x27;text/javascript&#x27; }));
+      });
+    });
+  }
+  function getWorker() {
+    if (!workerPromise) {
+      setStatus(&#x27;正在准备识别引擎…&#x27;, 0.05);
+      var timer, fail, expired = false;
+      var loading = loadEngine().then(function (workerUrl) {
+        return Tesseract.createWorker(&#x27;eng&#x27;, undefined, {
+          workerPath: workerUrl, workerBlobURL: false, corePath: &#x27;https://inline.invalid/core.js&#x27;, langPath: &#x27;https://inline.invalid&#x27;, cacheMethod: &#x27;none&#x27;,
+          logger: function (m) {
+            if (expired) return;
+            if (m.status === &#x27;recognizing text&#x27;) setStatus(&#x27;正在识别… &#x27; + Math.round(m.progress * 100) + &#x27;%&#x27;, m.progress);
+            else if (m.status) setStatus(&#x27;准备识别引擎…&#x27;, 0.1);
+          },
+          errorHandler: function () { fail(new Error(&#x27;engine&#x27;)); } // 引擎半路出错时它自己不会报，这里马上转成失败
+        });
+      });
+      loading.then(function (w) { if (expired) w.terminate(); }, function () {});
+      var timeout = new Promise(function (_, reject) {
+        fail = reject;
+        timer = setTimeout(function () { expired = true; reject(new Error(&#x27;timeout&#x27;)); }, ENGINE_TIMEOUT);
+      });
+      workerPromise = Promise.race([loading, timeout]).then(function (w) {
+        clearTimeout(timer); return w;
+      }, function () {
+        clearTimeout(timer); workerPromise = null;
+        var err = new Error(&#x27;识别引擎没下载下来，可能是信号不好&#x27;);
+        err.engine = true; throw err;
+      });
+    }
+    return workerPromise;
+  }
+
+  // 纸质拍照预处理：转灰度 + 拉伸对比度；另备原图、旋转 90° 两个方向，识别不好时换一版重试
+  function loadImage(file) {
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    });
+  }
+
+  // 估计票歪了几度：字行放平时，每一行横着加起来的深浅差别最大
+  function findTilt(img, deg) {
+    try {
+      var c = makeCanvas(img, deg, &#x27;even&#x27;), k = 560 / Math.max(c.width, c.height);
+      var s = document.createElement(&#x27;canvas&#x27;); s.width = Math.round(c.width * k); s.height = Math.round(c.height * k);
+      var x = s.getContext(&#x27;2d&#x27;); x.drawImage(c, 0, 0, s.width, s.height);
+      var W = s.width, H = s.height, d = x.getImageData(0, 0, W, H).data, pts = [], i, a;
+      // 只看中间一块，避开方向盘、裤子这些背景
+      for (var py = Math.round(H * 0.08); py &lt; H * 0.75; py++) for (var qx = Math.round(W * 0.2); qx &lt; W * 0.72; qx++) {
+        if (d[(py * W + qx) * 4] &lt; 150) pts.push(qx - W / 2, py);
+      }
+      if (pts.length &lt; 800) return 0;
+      var best = 0, bestScore = 0, flat = 0;
+      for (a = -8; a &lt;= 8; a += 0.5) {
+        var rows = new Float64Array(H + 200), tan = Math.tan(a * Math.PI / 180), sc = 0;
+        for (i = 0; i &lt; pts.length; i += 2) rows[Math.round(pts[i + 1] + pts[i] * tan) + 100]++;
+        for (i = 1; i &lt; rows.length; i++) sc += (rows[i] - rows[i - 1]) * (rows[i] - rows[i - 1]);
+        if (a === 0) flat = sc;
+        if (sc &gt; bestScore) { bestScore = sc; best = a; }
+      }
+      return Math.abs(best) &gt;= 1 &amp;&amp; bestScore &gt; flat * 1.08 ? best : 0;
+    } catch (e) { return 0; }
+  }
+
+  function makeCanvas(img, rotateDeg, process, tilt, crop) { // process: true=灰度拉伸, &#x27;binary&#x27;=二值化, false=原图
+    try {
+      var scale = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
+      var w = Math.round(img.naturalWidth * scale), h = Math.round(img.naturalHeight * scale);
+      var canvas = document.createElement(&#x27;canvas&#x27;);
+      if (rotateDeg === 90 || rotateDeg === 270) { canvas.width = h; canvas.height = w; }
+      else { canvas.width = w; canvas.height = h; }
+      var ctx = canvas.getContext(&#x27;2d&#x27;);
+      var W0 = canvas.width, H0 = canvas.height;
+      if (crop) { // 只画票所在的那一块，从原图取像素再放大
+        canvas.width = Math.round(crop.w * crop.z); canvas.height = Math.round(crop.h * crop.z);
+        ctx.fillStyle = &#x27;#fff&#x27;; ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.imageSmoothingQuality = &#x27;high&#x27;;
+        ctx.scale(crop.z, crop.z); ctx.translate(-crop.x, -crop.y);
+        if (crop.rot) { ctx.translate(crop.px, crop.py); ctx.rotate(-Math.atan(crop.rot)); ctx.translate(-crop.px, -crop.py); }
+      }
+      ctx.translate(W0 / 2, H0 / 2);
+      ctx.rotate((rotateDeg + (tilt || 0)) * Math.PI / 180);
+      ctx.drawImage(img, -w / 2, -h / 2, w, h);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      if (!process) return canvas;
+      w = canvas.width; h = canvas.height;
+          var data = ctx.getImageData(0, 0, w, h);
+          var px = data.data, hist = new Array(256).fill(0), i, g;
+          for (i = 0; i &lt; px.length; i += 4) {
+            g = Math.round(0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]);
+            px[i] = px[i + 1] = px[i + 2] = g; hist[g]++;
+          }
+          var total = w * h, lo = 0, hi = 255, acc = 0;
+          for (i = 0; i &lt; 256; i++) { acc += hist[i]; if (acc &gt;= total * 0.02) { lo = i; break; } }
+          acc = 0;
+          for (i = 255; i &gt;= 0; i--) { acc += hist[i]; if (acc &gt;= total * 0.02) { hi = i; break; } }
+          if (process === &#x27;even&#x27;) {
+            // 背景均匀化：每个点除以周围的平均亮度，减轻阴影、反光和背面透字
+            var R = Math.max(12, Math.round(w / 40)), W1 = w + 1, sum = new Float64Array(W1 * (h + 1)), x, y;
+            for (y = 0; y &lt; h; y++) for (x = 0, acc = 0; x &lt; w; x++) {
+              acc += px[(y * w + x) * 4]; sum[(y + 1) * W1 + x + 1] = sum[y * W1 + x + 1] + acc;
+            }
+            for (y = 0; y &lt; h; y++) {
+              var y0 = Math.max(0, y - R), y1 = Math.min(h, y + R + 1);
+              for (x = 0; x &lt; w; x++) {
+                var x0 = Math.max(0, x - R), x1 = Math.min(w, x + R + 1);
+                var mean = (sum[y1 * W1 + x1] - sum[y0 * W1 + x1] - sum[y1 * W1 + x0] + sum[y0 * W1 + x0]) / ((y1 - y0) * (x1 - x0));
+                i = (y * w + x) * 4;
+                g = Math.max(0, Math.min(255, Math.round((px[i] / (mean + 1) - 0.45) * 255 / 0.5)));
+                px[i] = px[i + 1] = px[i + 2] = g;
+              }
+            }
+          } else if (process === &#x27;binary&#x27;) {
+            var thr = (lo + hi) / 2;
+            for (i = 0; i &lt; px.length; i += 4) {
+              g = px[i] &gt; thr ? 255 : 0;
+              px[i] = px[i + 1] = px[i + 2] = g;
+            }
+          } else if (hi &gt; lo + 10) {
+            for (i = 0; i &lt; px.length; i += 4) {
+              g = Math.max(0, Math.min(255, Math.round((px[i] - lo) * 255 / (hi - lo))));
+              px[i] = px[i + 1] = px[i + 2] = g;
+            }
+          }
+          if (crop &amp;&amp; crop.edge) { // 票边线以外抹白
+            var ed = crop.edge;
+            for (var yy = 0; yy &lt; h; yy++) {
+              var lf = leftAt(ed, crop.y + yy / crop.z), xl = (lf - 1.6 * ed.cw - crop.x) * crop.z, xr = (lf + 43.6 * ed.cw - crop.x) * crop.z;
+              for (var xx = 0; xx &lt; w; xx++) if (xx &lt; xl || xx &gt; xr) { i = (yy * w + xx) * 4; px[i] = px[i + 1] = px[i + 2] = 255; }
+            }
+          }
+          ctx.putImageData(data, 0, 0);
+          return canvas;
+    } catch (e) { return null; }
+  }
+
+  var MONTHS = { jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12 };
+  function pad(n) { return (n &lt; 10 ? &#x27;0&#x27; : &#x27;&#x27;) + n; }
+  function num(s) { return s ? parseFloat(String(s).replace(/,/g, &#x27;&#x27;)) : null; }
+  var STREET_WORD = /^(blvd|boulevard|rd|road|st|street|dr|drive|ave|avenue|hwy|highway|pkwy|parkway|ln|lane|way|exit|frontage|fwy|freeway|loop|cir|circle|ct|court|i|us|sr|fm)\.?$/i;
+  var KNOWN_CITY = /(?:^|\s)(eloy|el paso|deming|meridian|grambling|kilgore|tallulah|weatherford)$/i;
+  // lineStart: 城市前面没有门牌/街道，整段都是城市名（Oklahoma City、West Memphis）
+  function cityName(raw, lineStart) {
+    var words = raw.trim().split(/\s+/).filter(function (w) { return /^[A-Za-z.]+$/.test(w); });
+    if (!words.length) return &#x27;&#x27;;
+    var known = words.join(&#x27; &#x27;).match(KNOWN_CITY);
+    if (known) return known[1];
+    var cut = -1;
+    words.forEach(function (w, i) {
+      // St. Louis / St. George 这类开头的 St 是城市名的一部分
+      if (STREET_WORD.test(w) &amp;&amp; !(i === 0 &amp;&amp; /^st\.?$/i.test(w)) &amp;&amp; i &lt; words.length - 1) cut = i;
+    });
+    if (cut &gt;= 0 || lineStart) {
+      var rest = words.slice(cut + 1);
+      while (rest.length &gt; 1 &amp;&amp; /^(ta|petro|[a-z]{1,2}|[A-Z]|[NSEW]{1,2})$/.test(rest[0])) rest.shift();
+      if (rest.length &lt;= 3) return rest.join(&#x27; &#x27;);
+    }
+    if (words.length &gt; 1 &amp;&amp; /^(city|rock|springs|falls|creek|grove|beach|island|bluff|memphis|horn|rosa|vegas)$/i.test(words[words.length - 1])) {
+      return words.slice(-2).join(&#x27; &#x27;);
+    }
+    var city = words[words.length - 1];
+    var prev = words[words.length - 2];
+    if (prev &amp;&amp; /^(el|las|los|san|santa|fort|new|st\.?|mount|port)$/i.test(prev)) city = prev + &#x27; &#x27; + city;
+    return city;
+  }
+
+  function parseFuel(rawText) {
+    // 逗号被认成小数点的情况（4,899 / 339,74）先修正；千分位（1,095.76）不动
+    var text = rawText.replace(/(\d),(\d{2,3})(?!\d|\.)/g, &#x27;$1.$2&#x27;);
+    var r = { date:&#x27;&#x27;, city:&#x27;&#x27;, state:&#x27;&#x27;, zip:&#x27;&#x27;, gallons:&#x27;&#x27;, price:&#x27;&#x27;, diesel:&#x27;&#x27;, def:&#x27;&#x27;, total:&#x27;&#x27;, notes:[] };
+    var m;
+    m = text.match(/([A-Za-z][A-Za-z .]*?)\s+([A-Z]{2})\s+(\d{5,6})(?:-\d{4})?\b/);
+    if (m) {
+      r.city = cityName(m[1], /(?:^|\n)[^A-Za-z0-9\n]*$/.test(text.slice(0, m.index))); r.state = m[2];
+      if (m[3].length === 5) r.zip = m[3];
+      else r.notes.push(&#x27;ZIP 邮编没认清（认成了 &#x27; + m[3] + &#x27;），请核对后手填。&#x27;);
+      // 常见站点 ZIP 差一位数字时按已知站点修正（纸质票 5/6、8/9 易混），并标注
+      var KNOWN_ZIP = { &#x27;eloy|AZ&#x27;:&#x27;85131&#x27;, &#x27;el paso|TX&#x27;:&#x27;79927&#x27;, &#x27;deming|NM&#x27;:&#x27;88030&#x27;,
+        &#x27;meridian|MS&#x27;:&#x27;39301&#x27;, &#x27;grambling|LA&#x27;:&#x27;71245&#x27;, &#x27;kilgore|TX&#x27;:&#x27;75662&#x27; };
+      var known = KNOWN_ZIP[r.city.toLowerCase() + &#x27;|&#x27; + r.state];
+      if (known &amp;&amp; r.zip &amp;&amp; r.zip !== known) {
+        var diffDigits = 0;
+        for (var zi = 0; zi &lt; 5; zi++) if (r.zip[zi] !== known[zi]) diffDigits++;
+        if (diffDigits === 1) {
+          r.notes.push(&#x27;ZIP 认成了 &#x27; + r.zip + &#x27;，与 &#x27; + r.city + &#x27; 常见站点 &#x27; + known + &#x27; 差一位，已修正，请核对。&#x27;);
+          r.zip = known;
+        }
+      }
+    }
+    // 地址行认花时，用票面上的站点名或 ZIP 对照常见站点推断（标注请核对）
+    var STATIONS = [
+      [&#x27;Eloy&#x27;,&#x27;AZ&#x27;,&#x27;85131&#x27;], [&#x27;El Paso&#x27;,&#x27;TX&#x27;,&#x27;79927&#x27;], [&#x27;Deming&#x27;,&#x27;NM&#x27;,&#x27;88030&#x27;],
+      [&#x27;Meridian&#x27;,&#x27;MS&#x27;,&#x27;39301&#x27;], [&#x27;Grambling&#x27;,&#x27;LA&#x27;,&#x27;71245&#x27;], [&#x27;Kilgore&#x27;,&#x27;TX&#x27;,&#x27;75662&#x27;],
+      [&#x27;Tallulah&#x27;,&#x27;LA&#x27;,&#x27;&#x27;], [&#x27;Weatherford&#x27;,&#x27;TX&#x27;,&#x27;&#x27;]
+    ];
+    if (!r.city || !r.zip) {
+      for (var si = 0; si &lt; STATIONS.length; si++) {
+        var st = STATIONS[si];
+        var byName = new RegExp(&#x27;\\b&#x27; + st[0] + &#x27;\\b&#x27;, &#x27;i&#x27;).test(text);
+        var byZip = st[2] &amp;&amp; new RegExp(&#x27;\\b&#x27; + st[2] + &#x27;\\b&#x27;).test(text);
+        if (!byName &amp;&amp; !byZip) continue;
+        if (!r.city) { r.city = st[0]; r.state = st[1]; }
+        if (!r.zip &amp;&amp; st[2]) r.zip = st[2];
+        if (r.city === st[0]) {
+          r.notes.push(&#x27;城市/ZIP 没认全，已按票面站点 &#x27; + st[0] + &#x27; 推断，请核对。&#x27;);
+          break;
+        }
+      }
+    }
+    // 月份可能认花（Nov 认成 Nav、只剩后半截 ec），容错匹配；年份认花时按今年/去年推
+    function monthOf(word, hasYear) {
+      var mon = word.toLowerCase().slice(0, 3), found = null;
+      if (/^(def|diesel|total|sale|pump|gallons|price|receipt|register|type)$/.test(word.toLowerCase())) return null;
+      Object.keys(MONTHS).forEach(function (k) {
+        if (found) return;
+        if (k === mon || k.slice(-mon.length) === mon) { found = MONTHS[k]; return; }
+        var diff = 0;
+        for (var i = 0; i &lt; 3; i++) if (k[i] !== mon[i]) diff++;
+        // 认花一位（Nav/Noy）只在带年份时才认，免得把 DEF 泵号认成 12 月 4 日
+        if (hasYear &amp;&amp; mon.length === 3 &amp;&amp; diff === 1 &amp;&amp; k[0] === mon[0]) found = MONTHS[k];
+      });
+      return found;
+    }
+    var dateRe = /\b([A-Za-z]{2,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?,?(?:\s+(\d{4}|20\S{2}))?\b/g, dm;
+    while (!r.date &amp;&amp; (dm = dateRe.exec(text)) !== null) {
+      var foundMon = monthOf(dm[1], !!dm[3]), day = parseInt(dm[2], 10);
+      if (!foundMon || day &lt; 1 || day &gt; 31) continue;
+      var year = dm[3] &amp;&amp; /^\d{4}$/.test(dm[3]) ? parseInt(dm[3], 10) : null;
+      if (!year || year &lt; 2020 || year &gt; new Date().getFullYear()) {
+        var now = new Date();
+        year = now.getFullYear();
+        if (foundMon &gt; now.getMonth() + 2) year--; // 1 月拍到 12 月的票
+        r.notes.push(&#x27;日期年份没认清，已按 &#x27; + year + &#x27; 年填，请核对。&#x27;);
+      }
+      r.date = year + &#x27;-&#x27; + pad(foundMon) + &#x27;-&#x27; + pad(day);
+    }
+    if (!r.date) {
+      m = text.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2,4})\b/);
+      if (m) { var y = m[3].length === 2 ? &#x27;20&#x27; + m[3] : m[3]; r.date = y + &#x27;-&#x27; + pad(+m[1]) + &#x27;-&#x27; + pad(+m[2]); }
+    }
+    var lines = text.split(&#x27;\n&#x27;);
+    function section(keyword, stopKeyword) {
+      for (var i = 0; i &lt; lines.length; i++) {
+        if (new RegExp(keyword, &#x27;i&#x27;).test(lines[i])) {
+          var nums = (lines[i].match(/\d[\d,]*\.\d+/g) || []).map(num);
+          var gal = null, ppg = null;
+          for (var j = i + 1; j &lt; Math.min(i + 5, lines.length); j++) {
+            if (stopKeyword &amp;&amp; new RegExp(stopKeyword, &#x27;i&#x27;).test(lines[j])) break;
+            var g = lines[j].match(/gallons?\D*([\d,]+\.\d+)/i);
+            if (g &amp;&amp; gal === null) gal = num(g[1]);
+            var p = lines[j].match(/price\s*\/?\s*gal\D*([\d,]+\.\d+)/i);
+            if (p &amp;&amp; ppg === null) ppg = num(p[1]);
+          }
+          return { lineNums: nums, amounts: (lines[i].match(/\d[\d,]*\.\d{2}(?!\d)/g) || []).map(num), gallons: gal, pricePerGal: ppg };
+        }
+      }
+      return null;
+    }
+    var derived = {};
+    var d = section(&#x27;diesel&#x27;, &#x27;\\bDEF\\b&#x27;);
+    if (d) {
+      if (d.gallons !== null) r.gallons = d.gallons.toFixed(3);
+      // 单价以柴油行价格列为准（Price/Gal 行在纸质票上容易认错或串到 DEF）
+      if (d.lineNums.length &gt;= 2) {
+        r.price = d.lineNums[d.lineNums.length - 2].toFixed(3);
+        r.diesel = d.lineNums[d.lineNums.length - 1].toFixed(2);
+      } else if (d.pricePerGal !== null) r.price = d.pricePerGal.toFixed(3);
+    }
+    var def = section(&#x27;\\bDEF\\b&#x27;, &#x27;diesel&#x27;);
+    if (def &amp;&amp; def.amounts.length) r.def = def.amounts[def.amounts.length - 1].toFixed(2); // 只认两位小数的金额，别把 DEF 单价当金额
+    if (!r.def) {
+      var itemLines = [];
+      lines.forEach(function (ln) {
+        var mm = ln.match(/(\d\.\d{3})\s+([\d,]+\.\d{2})\b/);
+        if (mm &amp;&amp; !/gallons|price\s*\/?\s*gal/i.test(ln)) itemLines.push(num(mm[2]));
+      });
+      if (itemLines.length &gt;= 2) {
+        r.def = itemLines[1].toFixed(2);
+        r.notes.push(&#x27;DEF 那一行字没认清，金额按第二行商品推断，请核对。&#x27;);
+      }
+    }
+    // 合计候选：Total $ 行、Sale Total 行；0.00 是 Sales Tax，不能当合计
+    var totalCands = [];
+    [/(?:^|\n)\s*total\s*\$\s*([\d,]+\.\d{2})/i, /sale\s*total\D*([\d,]+\.\d{2})/i,
+     /\btotal\s*\$?\s*([\d,]+\.\d{2})/i].forEach(function (re) {
+      var mm = text.match(re);
+      if (mm &amp;&amp; num(mm[1]) &gt; 0) totalCands.push(num(mm[1]));
+    });
+    if (totalCands.length) r.total = totalCands[0].toFixed(2);
+    var gal = num(r.gallons), price = num(r.price), diesel = num(r.diesel);
+    if (gal === null &amp;&amp; price &amp;&amp; diesel) {
+      gal = diesel / price; r.gallons = gal.toFixed(3); derived.gallons = true;
+      r.notes.push(&#x27;加仑没认清，已按 柴油总价÷单价 推算，请核对。&#x27;);
+    }
+    if (diesel === null &amp;&amp; gal !== null &amp;&amp; price) {
+      diesel = gal * price; r.diesel = diesel.toFixed(2); derived.diesel = true;
+      r.notes.push(&#x27;柴油总价没认清，已按 加仑×单价 推算，请核对。&#x27;);
+    }
+    // DEF 行认花但合计和柴油都认对时，DEF = 合计 - 柴油
+    if (!r.def &amp;&amp; diesel !== null &amp;&amp; r.total &amp;&amp; num(r.total) &gt; diesel + 1 &amp;&amp; num(r.total) - diesel &lt; 200) {
+      r.def = (num(r.total) - diesel).toFixed(2);
+      r.notes.push(&#x27;DEF 那一行字没认清，金额按 合计-柴油 推断，请核对。&#x27;);
+    }
+    if (diesel !== null &amp;&amp; r.total &amp;&amp; num(r.def) !== null &amp;&amp;
+        Math.abs(num(r.total) - num(r.def) - diesel) &gt; 100) {
+      var cand = num(r.total) - num(r.def), candHow = &#x27;合计-DEF&#x27;;
+      if (gal !== null &amp;&amp; price) {
+        var expD = gal * price, dD = Math.abs(expD - diesel);
+        if (Math.abs(dD - Math.round(dD / 100) * 100) &lt;= 0.05) { cand = expD; candHow = &#x27;加仑×单价&#x27;; }
+      }
+      r.notes.push(&#x27;柴油总价认成了 $&#x27; + diesel.toFixed(2) + &#x27;，像是丢了首位数字，已按 &#x27; + candHow + &#x27; = $&#x27; +
+        cand.toFixed(2) + &#x27; 修正，请核对。&#x27;);
+      diesel = Math.round(cand * 100) / 100; r.diesel = diesel.toFixed(2);
+    }
+    if (gal !== null &amp;&amp; price &amp;&amp; diesel !== null &amp;&amp; !derived.gallons &amp;&amp; !derived.diesel) {
+      var expect = gal * price, diff = Math.abs(expect - diesel);
+      var anchored = r.total &amp;&amp; Math.abs(num(r.total) - (num(r.def) || 0) - diesel) &lt;= 0.05;
+      if (diff &lt;= 0.05) r.notes.push(&#x27;校验通过：加仑 × 单价 ≈ 柴油总价。&#x27;);
+      else if (diff &gt;= 100 &amp;&amp; Math.abs(diff - Math.round(diff / 100) * 100) &lt;= 1.00) {
+        // 首位数字丢了（911.05 认成 $11.06）：按加仑×单价修正
+        r.notes.push(&#x27;柴油总价认成了 $&#x27; + diesel.toFixed(2) + &#x27;，像是丢了首位数字，已按 加仑×单价 = $&#x27; +
+          expect.toFixed(2) + &#x27; 修正，请核对。&#x27;);
+        diesel = Math.round(expect * 100) / 100; r.diesel = diesel.toFixed(2);
+      } else if (anchored) {
+        // 柴油总价与合计对得上，是单价或加仑一位数字认错；单价通常以 9 结尾
+        var price2 = Math.round(diesel / gal * 1000) / 1000;
+        var gal2 = Math.round(diesel / price * 1000) / 1000;
+        if (Math.abs(price2 - price) &lt;= 0.021 &amp;&amp; Math.round(price2 * 1000) % 10 === 9 &amp;&amp;
+            Math.abs(gal * price2 - diesel) &lt;= 0.05) {
+          r.notes.push(&#x27;单价认成了 &#x27; + price.toFixed(3) + &#x27;，与 柴油总价÷加仑 对不上，已修正为 &#x27; +
+            price2.toFixed(3) + &#x27;，请核对。&#x27;);
+          price = price2; r.price = price.toFixed(3);
+        } else if (Math.abs(gal2 - gal) &lt;= 0.5) {
+          r.notes.push(&#x27;加仑认成了 &#x27; + gal.toFixed(3) + &#x27;，与 柴油总价÷单价 对不上，已修正为 &#x27; +
+            gal2.toFixed(3) + &#x27;，请核对。&#x27;);
+          gal = gal2; r.gallons = gal.toFixed(3);
+        } else r.notes.push(&#x27;⚠️ 校验对不上：加仑 × 单价 = $&#x27; + expect.toFixed(2) +
+          &#x27;，识别的柴油总价是 $&#x27; + diesel.toFixed(2) + &#x27;，请仔细核对。&#x27;);
+      } else if (diff &lt;= 1.00) {
+        r.notes.push(&#x27;柴油总价认得和 加仑×单价 差 $&#x27; + diff.toFixed(2) +
+          &#x27;，已按 加仑×单价 = $&#x27; + expect.toFixed(2) + &#x27; 修正，请核对。&#x27;);
+        diesel = expect; r.diesel = diesel.toFixed(2);
+      } else r.notes.push(&#x27;⚠️ 校验对不上：加仑 × 单价 = $&#x27; + expect.toFixed(2) +
+        &#x27;，识别的柴油总价是 $&#x27; + diesel.toFixed(2) + &#x27;，请仔细核对。&#x27;);
+    }
+    if (diesel !== null) {
+      var sum = diesel + (num(r.def) || 0);
+      var totalBad = !r.total || num(r.total) &lt; diesel;
+      if (totalBad &amp;&amp; totalCands.length &gt; 1) {
+        var alt = totalCands.filter(function (c) { return Math.abs(c - sum) &lt;= 0.05; })[0];
+        if (alt) { r.total = alt.toFixed(2); totalBad = false; }
+      }
+      if (totalBad) {
+        r.total = sum.toFixed(2);
+        r.notes.push(&#x27;整张合计没认清，已按 柴油+DEF 推算，请核对。&#x27;);
+      } else if (Math.abs(num(r.total) - sum) &gt; 0.05 &amp;&amp; Math.abs(num(r.total) - sum) &lt;= 1.00) {
+        r.notes.push(&#x27;整张合计认得和 柴油+DEF 差 $&#x27; + Math.abs(num(r.total) - sum).toFixed(2) +
+          &#x27;，已按 柴油+DEF = $&#x27; + sum.toFixed(2) + &#x27; 修正，请核对。&#x27;);
+        r.total = sum.toFixed(2);
+      } else if (Math.abs(num(r.total) - sum) &gt; 1.00) {
+        r.notes.push(&#x27;⚠️ 整张合计 $&#x27; + r.total + &#x27; 和 柴油+DEF $&#x27; + sum.toFixed(2) + &#x27; 对不上，请仔细核对。&#x27;);
+      }
+    }
+    var missing = [[&#x27;date&#x27;,&#x27;日期&#x27;],[&#x27;city&#x27;,&#x27;城市&#x27;],[&#x27;state&#x27;,&#x27;州&#x27;],[&#x27;zip&#x27;,&#x27;ZIP&#x27;],[&#x27;gallons&#x27;,&#x27;加仑&#x27;],[&#x27;price&#x27;,&#x27;单价&#x27;],[&#x27;diesel&#x27;,&#x27;柴油总价&#x27;]]
+      .filter(function (f) { return !r[f[0]]; }).map(function (f) { return f[1]; });
+    if (missing.length) r.notes.push(&#x27;没认出来：&#x27; + missing.join(&#x27;、&#x27;) + &#x27;，请照油票手填。&#x27;);
+    if (!r.def) r.notes.push(&#x27;没有识别到 DEF（没有买 DEF 就留空）。&#x27;);
+    return r;
+  }
+
+  function scoreResult(r) {
+    var s = 0;
+    [&#x27;date&#x27;,&#x27;city&#x27;,&#x27;state&#x27;,&#x27;zip&#x27;,&#x27;gallons&#x27;,&#x27;price&#x27;,&#x27;diesel&#x27;,&#x27;total&#x27;].forEach(function (k) {
+      if (r[k]) s++;
+    });
+    if (r.notes.some(function (n) { return n.indexOf(&#x27;校验通过&#x27;) &gt;= 0; })) s += 2;
+    if (r.notes.some(function (n) { return n.indexOf(&#x27;⚠️&#x27;) &gt;= 0; })) s -= 2;
+    return s;
+  }
+
+  // ===== 找到票在照片里的位置 =====
+  // 票是等宽字：认出 Receipt / Register / Gallons 这些固定的字，就能算出票的左边线和宽度，
+  // 把票外面的广告牌、桌面、被子上的字和花纹抹掉，再放大重认。
+  var ANCHORS = [[/^receipt$/i, 0, 7], [/^re[gs]i[sg]ter$/i, 0, 8], [/^type[:;.]?$/i, 0, 5], [/^qty$/i, 0, 3], [/^sales?$/i, 0, 0],
+    [/^received$/i, 0, 8], [/^gallons[:;.]?$/i, 4.6, 8], [/^pump[:;.]?$/i, 4.6, 5], [/^diesel$/i, 3.9, 6]];
+  // 剪出来那一块上的坐标，换算回整张照片的坐标
+  function mapBlocks(blocks, crop) {
+    (blocks || []).forEach(function (b) { b.paragraphs.forEach(function (p) { p.lines.forEach(function (l) { l.words.forEach(function (w) {
+      var q = w.bbox; w.bbox = { x0: q.x0 / crop.z + crop.x, x1: q.x1 / crop.z + crop.x, y0: q.y0 / crop.z + crop.y, y1: q.y1 / crop.z + crop.y };
+    }); }); }); });
+    return blocks;
+  }
+  function median(a) { a = a.slice().sort(function (x, y) { return x - y; }); return a[a.length &gt;&gt; 1]; }
+  function findReceipt(blocks) {
+    var hits = [], receipt = null, register = null, diesel = null;
+    (blocks || []).forEach(function (b) { b.paragraphs.forEach(function (p) { p.lines.forEach(function (l) {
+      l.words.forEach(function (w, wi) {
+        ANCHORS.forEach(function (k) {
+          if (!k[0].test(w.text)) return;
+          if (/^sales?$/i.test(w.text) &amp;&amp; !(l.words[wi + 1] &amp;&amp; /^(total|tax)/i.test(l.words[wi + 1].text))) return;
+          var h = { x: w.bbox.x0, y: (w.bbox.y0 + w.bbox.y1) / 2, off: k[1], cw: k[2] ? (w.bbox.x1 - w.bbox.x0) / (k[2] - 0.2) : 0, box: w.bbox };
+          var last = l.words[Math.min(l.words.length - 1, wi + 2)];
+          h.slope = last !== w &amp;&amp; last.bbox.x0 &gt; w.bbox.x1 ? ((last.bbox.y0 + last.bbox.y1) / 2 - h.y) / ((last.bbox.x0 + last.bbox.x1) / 2 - (w.bbox.x0 + w.bbox.x1) / 2) : 0;
+          hits.push(h);
+          if (/^receipt$/i.test(w.text)) receipt = h;
+          if (/^diesel$/i.test(w.text) &amp;&amp; !diesel) diesel = h;
+          if (/^re[gs]i[sg]ter$/i.test(w.text)) register = h;
+        });
+      });
+    }); }); });
+    var widths = hits.filter(function (h) { return h.cw &gt; 3; }).map(function (h) { return h.cw; });
+    if (widths.length &lt; 3) return null;
+    var cw = median(widths), best = null;
+    hits.forEach(function (h) { h.left = h.x - h.off * cw; });
+    hits.forEach(function (a) { hits.forEach(function (b) { // 选一条能串起最多固定字的左边线
+      if (b.y - a.y &lt; 8 * cw) return;
+      var k = (b.left - a.left) / (b.y - a.y); if (Math.abs(k) &gt; 0.25) return;
+      var inl = hits.filter(function (h) { return Math.abs(a.left + k * (h.y - a.y) - h.left) &lt; 1.6 * cw; });
+      if (!best || inl.length &gt; best.n) best = { n: inl.length, k: k, x: a.left, y: a.y, inl: inl };
+    }); });
+    if (!best || best.n &lt; 3) return null;
+    var ys = best.inl.map(function (h) { return h.y; });
+    var good = function (h) { return h &amp;&amp; best.inl.indexOf(h) &gt;= 0 ? h : null; };
+    return { cw: cw, k: best.k, x: best.x, y: best.y, top: Math.min.apply(null, ys), bottom: Math.max.apply(null, ys), receipt: good(receipt), register: good(register), diesel: good(diesel) };
+  }
+  function leftAt(r, y) { return r.x + r.k * (y - r.y); }
+  // 整张票：四周留一点边，字放大到每个字符约 24 像素宽
+  function receiptCrop(r) {
+    var y0 = (r.receipt ? r.receipt.y - 19 * r.cw : r.top - 30 * r.cw), y1 = r.bottom + 12 * r.cw;
+    var a = leftAt(r, y0), b = leftAt(r, y1), x0 = Math.min(a, b) - 2.5 * r.cw, x1 = Math.max(a, b) + 45 * r.cw;
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, z: Math.min(2.6, Math.max(1, 24 / r.cw)), edge: r };
+  }
+  // 票头那几行 / 日期那一小条，按那一行自己的倾斜角度扶正
+  function stripCrop(r, what) {
+    var ref = r.receipt || r.register; if (!ref) return null;
+    var cw = r.cw, base = r.receipt ? ref.y : ref.y - 8 * cw, left = leftAt(r, base);
+    var top = what === &#x27;date&#x27; ? base - 1.8 * cw : base - 17 * cw, h = what === &#x27;date&#x27; ? 7 * cw : 14 * cw, w = what === &#x27;date&#x27; ? 23 * cw : 42 * cw;
+    return { x: left - 1.5 * cw, y: top, w: w, h: h, z: Math.min(4, Math.max(1, 28 / cw)), rot: Math.max(-0.12, Math.min(0.12, ref.slope || 0)), px: left, py: base };
+  }
+
+  // ===== 多遍结果合并 =====
+  // 每一遍 OCR 认错的地方不一样：把几遍里认到的数字放在一起，
+  // 只采用能对上“加仑×单价=柴油总价、柴油+DEF=合计”的那一组。
+  var SWAP = { &#x27;5&#x27;: &#x27;6&#x27;, &#x27;6&#x27;: &#x27;5&#x27;, &#x27;3&#x27;: &#x27;8&#x27;, &#x27;8&#x27;: &#x27;3&#x27;, &#x27;1&#x27;: &#x27;7&#x27;, &#x27;7&#x27;: &#x27;1&#x27; };
+  function swaps(s) { // 只错一位的可能写法，5/6 最常见
+    var out = [];
+    for (var i = 0; i &lt; s.length; i++) if (SWAP[s[i]]) {
+      out.push({ s: s.slice(0, i) + SWAP[s[i]] + s.slice(i + 1), cost: /[56]/.test(s[i]) ? 1 : 1.6 });
+    }
+    return out;
+  }
+  function moneyCands(texts) {
+    var c = { gal: {}, price: {}, money: {}, defSeen: false };
+    function add(bag, s, diesel, tot) {
+      s = parseFloat(s).toFixed(bag === c.money ? 2 : 3);
+      if (!bag[s]) bag[s] = { n: 0, diesel: false, tot: false };
+      bag[s].n++; if (diesel) bag[s].diesel = true; if (tot) bag[s].tot = true;
+    }
+    texts.forEach(function (raw) {
+      var part = &#x27;&#x27;;
+      raw.split(&#x27;\n&#x27;).forEach(function (ln) {
+        var t = ln.replace(/(\d)[°·](\d)/g, &#x27;$1.$2&#x27;).replace(/(\d),(\d{3}\.\d{2})\b/g, &#x27;$1$2&#x27;).replace(/(\d)[.,]\s?(\d{2,3})(?!\d)/g, &#x27;$1.$2&#x27;)
+          .replace(/\b([3-9]) (\d{2}9)\b/g, &#x27;$1.$2&#x27;).replace(/\b(\d{2,4}) (\d{2})\s*$/, &#x27;$1.$2&#x27;);
+        if (/diesel\s*[#$4]?\s*\d?/i.test(ln) &amp;&amp; !/bio|taxable/i.test(ln)) part = &#x27;diesel&#x27;;
+        else if (/\bDEF\b/.test(ln)) { part = &#x27;def&#x27;; c.defSeen = true; }
+        else if (/total/i.test(ln) &amp;&amp; !/price|qty|name/i.test(ln)) part = &#x27;total&#x27;;
+        (t.match(/\d+\.\d+/g) || []).forEach(function (s) {
+          var dec = s.split(&#x27;.&#x27;)[1].length, v = parseFloat(s);
+          if (dec === 3 &amp;&amp; v &gt;= 10 &amp;&amp; v &lt; 400) add(c.gal, s, part === &#x27;diesel&#x27;);
+          else if (dec === 3 &amp;&amp; v &gt;= 2 &amp;&amp; v &lt; 10) { add(c.price, s, part === &#x27;diesel&#x27;); add(c.gal, s, false); }
+          else if (dec === 2 &amp;&amp; v &gt;= 1 &amp;&amp; v &lt; 3000) add(c.money, s, part === &#x27;diesel&#x27;, part === &#x27;total&#x27;);
+        });
+      });
+    });
+    return c;
+  }
+  function expand(bag, ok) {
+    var out = {};
+    Object.keys(bag).forEach(function (s) { out[s] = { v: +s, cost: 0, n: bag[s].n, diesel: bag[s].diesel, tot: bag[s].tot }; });
+    Object.keys(bag).forEach(function (s) {
+      swaps(s).forEach(function (w) {
+        if (ok &amp;&amp; !ok(+w.s)) return;
+        if (!out[w.s] || out[w.s].cost &gt; w.cost) out[w.s] = { v: +w.s, cost: w.cost, n: 0, diesel: bag[s].diesel, tot: bag[s].tot };
+      });
+    });
+    return Object.keys(out).map(function (k) { return out[k]; });
+  }
+  function twoSixes(bag) { // 5 被成批认成 6：允许加仑数同时改两位，但不改别的数字
+    var out = [];
+    Object.keys(bag).forEach(function (s) {
+      for (var i = 0; i &lt; s.length; i++) for (var j = i + 1; j &lt; s.length; j++) {
+        if (s[i] === &#x27;6&#x27; &amp;&amp; s[j] === &#x27;6&#x27;) out.push({ v: +(s.slice(0, i) + &#x27;5&#x27; + s.slice(i + 1, j) + &#x27;5&#x27; + s.slice(j + 1)), cost: 1.7, n: 0, diesel: bag[s].diesel });
+      }
+    });
+    return out;
+  }
+  function solveMoney(texts) {
+    var c = moneyCands(texts);
+    var G = expand(c.gal).concat(twoSixes(c.gal)), P = expand(c.price, function (v) { return v &gt;= 2 &amp;&amp; v &lt; 10; }), M = expand(c.money);
+    var byCent = {};
+    M.forEach(function (m) { byCent[Math.round(m.v * 100)] = m; });
+    function near(v) { // 票面四舍五入最多差一分
+      var k = Math.round(v * 100);
+      return byCent[k] || byCent[k - 1] &amp;&amp; Math.abs(v * 100 - (k - 1)) &lt; 1.1 &amp;&amp; byCent[k - 1] ||
+        byCent[k + 1] &amp;&amp; Math.abs(v * 100 - (k + 1)) &lt; 1.1 &amp;&amp; byCent[k + 1] || null;
+    }
+    var pairs = [];
+    function biggerTotal(v) { return Object.keys(c.money).some(function (k) { return c.money[k].tot &amp;&amp; +k &gt; v + 1 &amp;&amp; !swaps(k).some(function (w) { return Math.abs(+w.s - v) &lt; 0.02; }); }); }
+    G.forEach(function (g) { P.forEach(function (p) {
+      if (g.cost + p.cost &gt; 2) return;
+      var m = near(g.v * p.v);
+      if (m &amp;&amp; g.cost + p.cost + m.cost &lt;= 2.7) pairs.push({ g: g, p: p, m: m, cost: g.cost + p.cost + m.cost });
+    }); });
+    // 柴油总价那格没认出来：加仑×单价 + DEF 正好等于印着的合计，也算对上
+    var blind = [];
+    G.forEach(function (g) { if (g.v &gt;= 10) P.forEach(function (p) {
+      if (g.cost + p.cost &lt;= 1.6 &amp;&amp; p.n + g.n &gt; 0 &amp;&amp; !near(g.v * p.v)) blind.push({ g: g, p: p, m: { v: Math.round(g.v * p.v * 100) / 100, n: 0, cost: 0.5, blind: true }, cost: g.cost + p.cost + 0.5 });
+    }); });
+    var best = null, second = null;
+    function consider(D, F, Fpair, T) {
+      var cost = D.cost + T.cost + (F ? (Fpair ? Fpair.cost : F.cost) : 0);
+      if (cost &gt; 3) return;
+      var s = 6 - 2 * cost + Math.min(T.n, 3) + Math.min(D.m.n, 2) + Math.min(D.g.n, 2) * 0.5 + Math.min(D.p.n, 2) * 0.5;
+      if (D.m.diesel) s += 2;
+      if (D.g.diesel) s += 1;
+      if (Fpair) s += 3;
+      if (!F &amp;&amp; c.defSeen) s -= 5;
+      if (F &amp;&amp; !c.defSeen) s -= 2;
+      var r = { g: D.g, p: D.p, d: D.m, f: F, t: T, s: s };
+      function key(x) { return x &amp;&amp; [x.g.v, x.p.v, x.d.v, x.f ? x.f.v : 0].join(); }
+      if (!best || s &gt; best.s) { if (key(best) !== key(r)) second = best; best = r; }
+      else if (key(best) !== key(r) &amp;&amp; (!second || s &gt; second.s)) second = r;
+    }
+    pairs.forEach(function (D) {
+      if (D.g.v &lt; 10) return;
+      if (D.m.tot &amp;&amp; !c.defSeen &amp;&amp; !biggerTotal(D.m.v)) consider(D, null, null, D.m); // 没有 DEF 时，合计那几行也要印着同一个数
+      pairs.forEach(function (Fp) {
+        if (Fp === D || Fp.g.v &gt; 40 || Fp.m.v &gt;= D.m.v) return;
+        consider(D, Fp.m, Fp, near(D.m.v + Fp.m.v) || { v: D.m.v + Fp.m.v, n: 0, cost: 1, guess: true });
+      });
+      M.forEach(function (f) {
+        if (f.v &gt;= 200 || f.v &gt;= D.m.v || f.cost) return;
+        var T = near(D.m.v + f.v); if (T &amp;&amp; T.cost + D.cost &lt;= 2) consider(D, f, null, T);
+      });
+    });
+    blind.forEach(function (D) {
+      pairs.forEach(function (Fp) {
+        if (Fp.cost &gt; 1 || Fp.g.v &gt; 40 || Fp.m.cost || Fp.m.v &gt;= D.m.v) return;
+        var T = near(D.m.v + Fp.m.v); if (T &amp;&amp; !T.cost &amp;&amp; T.tot) consider(D, Fp.m, Fp, T);
+      });
+    });
+    // 分数太低，或有另一组答案差不多，就不替司机做主
+    if (!best || best.s &lt; 6 || (second &amp;&amp; best.s - second.s &lt; 1.5)) return null;
+    return best;
+  }
+
+  var STATION_LIST = [[&#x27;Eloy&#x27;,&#x27;AZ&#x27;,&#x27;85131&#x27;], [&#x27;El Paso&#x27;,&#x27;TX&#x27;,&#x27;79927&#x27;], [&#x27;Deming&#x27;,&#x27;NM&#x27;,&#x27;88030&#x27;], [&#x27;Meridian&#x27;,&#x27;MS&#x27;,&#x27;39301&#x27;],
+    [&#x27;Grambling&#x27;,&#x27;LA&#x27;,&#x27;71245&#x27;], [&#x27;Kilgore&#x27;,&#x27;TX&#x27;,&#x27;75662&#x27;], [&#x27;Tallulah&#x27;,&#x27;LA&#x27;,&#x27;&#x27;], [&#x27;Weatherford&#x27;,&#x27;TX&#x27;,&#x27;&#x27;]];
+  function mostCommon(list, keyOf) {
+    var n = {}, top = null;
+    list.forEach(function (x) { var k = keyOf(x); n[k] = (n[k] || 0) + 1; });
+    list.forEach(function (x) { if (!top || n[keyOf(x)] &gt; n[keyOf(top)]) top = x; });
+    return top;
+  }
+  // 票上印着星期几，可以用来核对日期
+  function readDates(texts) {
+    var out = [];
+    texts.forEach(function (t) {
+      var re = /(?:\b([A-Za-z]{2,4})\s+)?\b([A-Z][a-z]{2})\s+([0-9OoIl]{1,2}|O[t1l]),?\s+(20\d{2})\b/g, m;
+      while ((m = re.exec(t)) !== null) {
+        var mon = MONTHS[m[2].toLowerCase()], day = parseInt(m[3].replace(/[Oo]/g, &#x27;0&#x27;).replace(/[Iltl]/g, &#x27;1&#x27;), 10);
+        if (!mon || !day || day &gt; 31) continue;
+        if (+m[4] &lt; 2020 || new Date(+m[4], mon - 1, day) &gt; new Date(Date.now() + 864e5)) continue;
+        var wd = [&#x27;sun&#x27;,&#x27;mon&#x27;,&#x27;tue&#x27;,&#x27;wed&#x27;,&#x27;thu&#x27;,&#x27;fri&#x27;,&#x27;sat&#x27;].indexOf((m[1] || &#x27;&#x27;).toLowerCase());
+        out.push({ y: +m[4], mon: mon, day: day, wd: wd });
+      }
+    });
+    return out;
+  }
+  // 日期字母残缺（被折痕、阴影切掉）时：月份和星期各只要认出后两个字母，
+  // 而且日期必须和星期对得上才采用，并提醒核对
+  function looseDate(texts) {
+    var MON = { an: 1, eb: 2, ar: 3, pr: 4, ay: 5, un: 6, ul: 7, ug: 8, ep: 9, ct: 10, ov: 11, ec: 12 };
+    var DAY = { un: 0, on: 1, ue: 2, ed: 3, hu: 4, ri: 5, at: 6 }, found = [];
+    texts.forEach(function (t) { t.split(&#x27;\n&#x27;).forEach(function (ln) {
+      var m = ln.match(/([A-Za-z][A-Za-z ]{2,12})[.,:]?\s*(\d{1,2})[,.\s]+(20\d{2})\b/); if (!m) return;
+      var let_ = m[1].replace(/\s/g, &#x27;&#x27;).toLowerCase(), mon = MON[let_.slice(-2)]; if (!mon) return;
+      var head = let_.slice(0, -2), days = Object.keys(DAY).filter(function (k) { return head.indexOf(k) &gt;= 0; });
+      if (days.length !== 1) return;
+      var y = +m[3], opts = [m[2]].concat(swaps(m[2]).map(function (w) { return w.s; })).filter(function (d) {
+        var x = new Date(y, mon - 1, +d);
+        return +d &gt; 0 &amp;&amp; y &gt;= 2020 &amp;&amp; x.getMonth() === mon - 1 &amp;&amp; x.getDay() === DAY[days[0]] &amp;&amp; x &lt;= new Date(Date.now() + 864e5);
+      });
+      if (opts.length) found.push(y + &#x27;-&#x27; + pad(mon) + &#x27;-&#x27; + pad(+opts[0]));
+    }); });
+    if (!found.length || found.some(function (x) { return x !== found[0]; })) return null;
+    return { date: found[0], note: &#x27;日期那行有几个字没认清，按票上印的星期几推算出来的，请核对日期。&#x27; };
+  }
+  // 油票都是近期的：年份早得离谱，就换成今年或去年里和星期对得上的那一天，并提醒核对
+  function solveDate(texts) {
+    var r = solveDateRaw(texts); if (!r) return null;
+    var q = r.date.split(&#x27;-&#x27;), d = new Date(+q[0], q[1] - 1, +q[2]), now = new Date();
+    if (now - d &lt; 400 * 864e5) return r;
+    for (var y = now.getFullYear(); y &gt;= now.getFullYear() - 1; y--) {
+      var x = new Date(y, q[1] - 1, +q[2]);
+      if (x.getDay() === d.getDay() &amp;&amp; x &lt;= new Date(Date.now() + 864e5)) return { date: y + &#x27;-&#x27; + q[1] + &#x27;-&#x27; + q[2], note: &#x27;日期的年份没认清（认成了 &#x27; + q[0] + &#x27;），已改成 &#x27; + y + &#x27;，请核对。&#x27; };
+    }
+    return { date: r.date, note: &#x27;日期的年份看着不对，请核对日期。&#x27; };
+  }
+  function solveDateRaw(texts) {
+    var list = readDates(texts); if (!list.length) return looseDate(texts);
+    function weekday(y, mo, d) { var x = new Date(y, mo - 1, d); return x.getMonth() === mo - 1 ? x.getDay() : -9; }
+    function str(x, d) { return x.y + &#x27;-&#x27; + pad(x.mon) + &#x27;-&#x27; + pad(d); }
+    var good = list.filter(function (x) { return x.wd &gt;= 0 &amp;&amp; weekday(x.y, x.mon, x.day) === x.wd; });
+    if (good.length) { var g = mostCommon(good, function (x) { return str(x, x.day); }); return { date: str(g, g.day), note: &#x27;&#x27;, sure: true }; }
+    var withWd = list.filter(function (x) { return x.wd &gt;= 0; });
+    for (var i = 0; i &lt; withWd.length; i++) {
+      var x = withWd[i], fit = swaps(pad(x.day)).map(function (w) { return +w.s; }).filter(function (d) { return d &gt; 0 &amp;&amp; d &lt; 32 &amp;&amp; weekday(x.y, x.mon, d) === x.wd; });
+      if (fit.length === 1) return { date: str(x, fit[0]), note: &#x27;日期和票上印的星期几对不上，已改成 &#x27; + x.mon + &#x27; 月 &#x27; + fit[0] + &#x27; 日，请核对。&#x27; };
+    }
+    var c = mostCommon(list, function (x) { return str(x, x.day); });
+    return { date: str(c, c.day), note: withWd.length ? &#x27;日期和票上印的星期几对不上，请核对日期。&#x27; : &#x27;&#x27; };
+  }
+  var STATES = &#x27; AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC &#x27;;
+  // ZIP 第一位对应的州，用来挡掉把别的数字当成邮编的情况
+  var ZIP1 = [&#x27;CT MA ME NH NJ RI VT&#x27;, &#x27;DE NY PA&#x27;, &#x27;DC MD NC SC VA WV&#x27;, &#x27;AL FL GA MS TN&#x27;, &#x27;IN KY MI OH&#x27;, &#x27;IA MN MT ND SD WI&#x27;,
+    &#x27;IL KS MO NE&#x27;, &#x27;AR LA OK TX&#x27;, &#x27;AZ CO ID NM NV UT WY&#x27;, &#x27;AK CA HI OR WA&#x27;];
+  function editDistance(a, b) {
+    var row = [], i, j;
+    for (j = 0; j &lt;= b.length; j++) row[j] = j;
+    for (i = 1; i &lt;= a.length; i++) {
+      var prev = row[0]; row[0] = i;
+      for (j = 1; j &lt;= b.length; j++) {
+        var keep = row[j];
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = keep;
+      }
+    }
+    return row[b.length];
+  }
+  function solvePlace(texts, parses) {
+    var found = [];
+    parses.forEach(function (p, i) {
+      if (!p.city &amp;&amp; !p.zip) return;
+      if (/invoice|receipt|register|auth|code/i.test(p.city)) return;
+      var r = { city: p.city, state: p.state, zip: p.zip, notes: p.notes.filter(function (n) { return /^(ZIP|城市)/.test(n); }) };
+      var sure = false;
+      STATION_LIST.forEach(function (s) {
+        var stOk = r.state === s[1], zipOk = s[2] ? r.zip === s[2] : /^7128[24]$/.test(r.zip) &amp;&amp; s[0] === &#x27;Tallulah&#x27;;
+        var dist = editDistance(r.city.toLowerCase(), s[0].toLowerCase());
+        if (dist &gt; 3 || dist &gt;= s[0].length - 1 || !(dist === 0 || zipOk || (stOk &amp;&amp; dist &lt;= 2))) return;
+        if (dist) { r.notes.push(&#x27;城市认成了 &#x27; + r.city + &#x27;，已改成 &#x27; + s[0] + &#x27;，请核对。&#x27;); }
+        r.city = s[0];
+        if (!stOk) { r.notes.push(&#x27;州认成了 &#x27; + (r.state || &#x27;空&#x27;) + &#x27;，已按 &#x27; + s[0] + &#x27; 改成 &#x27; + s[1] + &#x27;，请核对。&#x27;); r.state = s[1]; }
+        if (!zipOk &amp;&amp; r.zip) r.notes.push(&#x27;ZIP 认得不太清楚，请核对。&#x27;);
+        sure = true;
+      });
+      if (!sure) {
+        if (STATES.indexOf(&#x27; &#x27; + r.state + &#x27; &#x27;) &lt; 0) r.state = &#x27;&#x27;;
+        if (r.zip &amp;&amp; r.state &amp;&amp; ZIP1[+r.zip[0]].split(&#x27; &#x27;).indexOf(r.state) &lt; 0) return;
+        // 不在常见站点里的城市：票头站名和地址两行都有，或两遍认得一样，才算认准
+        var word = r.city.toLowerCase(), lines = texts[i].toLowerCase().split(&#x27;\n&#x27;).filter(function (l) { return word &amp;&amp; l.indexOf(word) &gt;= 0; }).length;
+        var same = parses.filter(function (q) { return q.city === p.city &amp;&amp; q.state === p.state &amp;&amp; q.zip === p.zip; }).length;
+        if (lines &lt; 2 &amp;&amp; same &lt; 2 || !r.state) r.notes.push(&#x27;城市、州、ZIP 认得不太清楚，请核对。&#x27;);
+      }
+      r.rank = (r.city ? 1 : 0) + (r.state ? 1 : 0) + (r.zip ? 1 : 0) - r.notes.length * 0.5 + (sure ? 0.6 : 0);
+      found.push(r);
+    });
+    if (!found.length) return null;
+    var top = Math.max.apply(null, found.map(function (r) { return r.rank; }));
+    return mostCommon(found.filter(function (r) { return r.rank === top; }), function (r) { return r.city + r.state + r.zip; });
+  }
+
+  // texts：每一遍 OCR 的文字。返回 { data, done }，done 表示已经齐全且金额对得上，不用再试
+  function combineFuel(texts) {
+    var parses = texts.map(parseFuel), best = parses[0];
+    parses.forEach(function (p) { if (scoreResult(p) &gt; scoreResult(best)) best = p; });
+    var r = { date: &#x27;&#x27;, city: &#x27;&#x27;, state: &#x27;&#x27;, zip: &#x27;&#x27;, gallons: best.gallons, price: best.price, diesel: best.diesel,
+      def: best.def, total: best.total, notes: [] };
+    var d = solveDate(texts), place = solvePlace(texts, parses), money = solveMoney(texts);
+    if (d) { r.date = d.date; if (d.note) r.notes.push(d.note); }
+    else {
+      var dated = parses.filter(function (p) { return p.date; })[0];
+      if (dated) { r.date = dated.date; r.notes.push(&#x27;日期认得不太清楚，请核对。&#x27;); }
+    }
+    if (place) { r.city = place.city; r.state = place.state; r.zip = place.zip; r.notes = r.notes.concat(place.notes); }
+    if (money) {
+      r.gallons = money.g.v.toFixed(3); r.price = money.p.v.toFixed(3); r.diesel = money.d.v.toFixed(2);
+      r.def = money.f ? money.f.v.toFixed(2) : &#x27;&#x27;; r.total = money.t.v.toFixed(2);
+      r.notes.push(&#x27;校验通过：加仑 × 单价 ≈ 柴油总价&#x27; + (money.f ? (money.t.guess ? &#x27;&#x27; : &#x27;，柴油 + DEF = 合计&#x27;) : &#x27;，和合计一致&#x27;) + &#x27;。&#x27;);
+      [[&#x27;加仑&#x27;, money.g, 3], [&#x27;单价&#x27;, money.p, 3], [&#x27;柴油总价&#x27;, money.d, 2], [&#x27;DEF 金额&#x27;, money.f, 2], [&#x27;整张合计&#x27;, money.t, 2]].forEach(function (x) {
+        if (x[1] &amp;&amp; x[1].blind) r.notes.push(&#x27;柴油总价那格没认清，已按 加仑×单价 和合计算出 &#x27; + x[1].v.toFixed(2) + &#x27;，请核对。&#x27;);
+        else if (x[1] &amp;&amp; x[1].guess) r.notes.push(&#x27;整张合计没认清，已按 柴油+DEF 推算，请核对。&#x27;);
+        else if (x[1] &amp;&amp; x[1].cost &amp;&amp; !(x[0] === &#x27;整张合计&#x27; &amp;&amp; !money.f)) r.notes.push(x[0] + (x[1].cost === 1.7 ? &#x27;有两位&#x27; : &#x27;有一位&#x27;) + &#x27;数字没认清，已按金额互相核对改成 &#x27; + x[1].v.toFixed(x[2]) + &#x27;，请核对。&#x27;);
+      });
+    } else {
+      r.notes = r.notes.concat(best.notes.filter(function (n) { return !/^(ZIP|城市|日期|没认出来|没有识别到 DEF|校验通过)/.test(n); }));
+      if (r.gallons || r.price || r.diesel || r.def) r.notes.push(&#x27;⚠️ 金额没有全部对上，加仑、单价、总价和 DEF 每一项都请照油票核对。&#x27;);
+    }
+    var missing = [[&#x27;date&#x27;,&#x27;日期&#x27;],[&#x27;city&#x27;,&#x27;城市&#x27;],[&#x27;state&#x27;,&#x27;州&#x27;],[&#x27;zip&#x27;,&#x27;ZIP&#x27;],[&#x27;gallons&#x27;,&#x27;加仑&#x27;],[&#x27;price&#x27;,&#x27;单价&#x27;],[&#x27;diesel&#x27;,&#x27;柴油总价&#x27;]]
+      .filter(function (f) { return !r[f[0]]; }).map(function (f) { return f[1]; });
+    if (missing.length) r.notes.push(&#x27;没认出来：&#x27; + missing.join(&#x27;、&#x27;) + &#x27;，请照油票手填。&#x27;);
+    if (!r.def) r.notes.push(money ? &#x27;没有识别到 DEF（没有买 DEF 就留空）。&#x27; : &#x27;DEF 没认出来。票上有 DEF 就补填，没买就留空。&#x27;);
+    return { data: r, moneyOk: !!money &amp;&amp; !(money.t.guess), dateOk: !!(d &amp;&amp; d.sure), placeOk: !!(place &amp;&amp; r.city &amp;&amp; r.state &amp;&amp; r.zip &amp;&amp; !place.notes.length),
+      done: !!money &amp;&amp; !missing.length &amp;&amp; !r.notes.some(function (n) { return !/^(校验通过|没有识别到 DEF)/.test(n); }) };
+  }
+
+  function recognizeFile(file, job) {
+    return Promise.all([getWorker(), loadImage(file)]).then(function (arr) {
+      var worker = arr[0], img = arr[1];
+      if (!img) throw new Error(&#x27;photo&#x27;);
+      // 先灰度，不行再换背景均匀化、原图、二值化；每一遍的结果都留着合并
+      var texts = [], result = null, deg = 0, tilt = 0;
+      function readable(text) {
+        return (text.match(/gallons|price|total|receipt|register|sale|diesel|pump/gi) || []).length;
+      }
+      var region = null, flat = null;
+      function read(process, label, crop, psm) {
+        if (label) setStatus(label, 0.5);
+        var canvas = makeCanvas(img, deg, process, tilt, crop);
+        if (!canvas) return Promise.resolve(&#x27;&#x27;);
+        return (psm ? worker.setParameters({ tessedit_pageseg_mode: psm }) : Promise.resolve()).then(function () {
+          return worker.recognize(canvas, {}, { text: true, blocks: !psm });
+        }).then(function (res) {
+          canvas.width = canvas.height = 0; // 一次认好几张时，用完马上放掉内存
+          if (!psm) {
+            var r = findReceipt(crop ? mapBlocks(res.data.blocks, crop) : res.data.blocks);
+            if (r &amp;&amp; (!region || (r.receipt &amp;&amp; !region.receipt) || (!region.receipt === !r.receipt &amp;&amp; r.bottom - r.top &gt; region.bottom - region.top))) region = r;
+          }
+          return psm ? worker.setParameters({ tessedit_pageseg_mode: &#x27;3&#x27; }).then(function () { return res.data.text; }) : res.data.text;
+        });
+      }
+      function add(text) { texts.push(text); result = combineFuel(texts); }
+      function passes(list) { // 每项：[处理方式, 提示, 什么时候要做, 剪哪一块, 分行方式]
+        if (!list.length || job.dead || (result &amp;&amp; result.done)) return Promise.resolve();
+        var it = list[0], crop = it[3] ? it[3]() : null;
+        if ((it[2] &amp;&amp; !it[2]()) || (it[3] &amp;&amp; !crop)) return passes(list.slice(1));
+        return read(it[0], it[1], crop, it[4]).then(function (text) { add(text); return passes(list.slice(1)); });
+      }
+      function findDirection(list, best) { // 横拍的票先找对方向
+        if (!list.length) { deg = best.deg; add(best.text); region = best.region; return Promise.resolve(); }
+        deg = list[0]; region = null;
+        return read(true, &#x27;照片是横的，正在找方向…&#x27;).then(function (text) {
+          var n = readable(text);
+          if (!best || n &gt; best.n) best = { deg: list[0], n: n, text: text, region: region };
+          return findDirection(n &gt;= 6 ? [] : list.slice(1), best);
+        });
+      }
+      var whole = function () { return region &amp;&amp; receiptCrop(region); };
+      var strip = function (what) { return function () { return region &amp;&amp; stripCrop(region, what); }; };
+      var noRegion = function () { return !region; };
+      var noMoney = function () { return !result.moneyOk; };
+      var noHead = function () { return (noDate() || noPlace()) &amp;&amp; !(region &amp;&amp; region.receipt); };
+      var noDate = function () { return !result.dateOk; }, noPlace = function () { return !result.placeOk; };
+      var landscape = img.naturalWidth &gt; img.naturalHeight;
+      var first = landscape ? findDirection([90, 270, 0], null) : (tilt = findTilt(img, 0), passes([[true, &#x27;&#x27;]]));
+      return first.then(function () {
+        if (deg) { flat = region; tilt = findTilt(img, deg); if (tilt) region = null; } // 角度变了，位置要重新找
+        return passes([
+          [&#x27;even&#x27;, &#x27;有地方没认清，换一种处理再认一遍…&#x27;, noRegion],
+          [&#x27;even&#x27;, &#x27;找到票了，放大再认一遍…&#x27;, function () { return noMoney() || noHead(); }, whole],
+          [true, &#x27;再认一遍…&#x27;, function () { return noMoney() || noHead(); }, whole],
+          [&#x27;even&#x27;, &#x27;单独看日期那一行…&#x27;, noDate, strip(&#x27;date&#x27;), &#x27;6&#x27;],
+          [true, &#x27;单独看日期那一行…&#x27;, noDate, strip(&#x27;date&#x27;), &#x27;6&#x27;],
+          [&#x27;even&#x27;, &#x27;单独看票头地址…&#x27;, noPlace, strip(&#x27;head&#x27;), &#x27;6&#x27;],
+          [true, &#x27;单独看票头地址…&#x27;, noPlace, strip(&#x27;head&#x27;), &#x27;6&#x27;],
+          [false, &#x27;再认一遍…&#x27;, function () { return noMoney() || noRegion(); }],
+          [&#x27;binary&#x27;, &#x27;最后再认一遍…&#x27;, function () { return noMoney() || noRegion(); }]
+        ]);
+      }).then(function () {
+        // 给核对界面用的照片：剪出票的部分、扶正，保留原来的颜色
+        var r = region || flat, crop = null;
+        if (r) {
+          crop = receiptCrop(r); crop.edge = null;
+          crop.x += r.cw; crop.w -= 2 * r.cw; crop.z = Math.min(3, 1300 / crop.w);
+        }
+        var canvas = makeCanvas(img, deg, false, region || !r ? tilt : 0, crop);
+        if (canvas &amp;&amp; !crop &amp;&amp; Math.max(canvas.width, canvas.height) &lt; 10) canvas = null;
+        var at = function (h, up) { return crop &amp;&amp; h ? Math.max(0, (h.y - up * r.cw - crop.y) / crop.h) : null; };
+        var out = { data: result.data, text: texts.join(&#x27;\n----------\n&#x27;), photo: null,
+          head: at(r &amp;&amp; (r.receipt || r.register), 20), money: at(r &amp;&amp; r.diesel, 4) };
+        if (!canvas) return out;
+        return new Promise(function (resolve) {
+          canvas.toBlob(function (b) { canvas.width = canvas.height = 0; out.photo = b; resolve(out); }, &#x27;image/jpeg&#x27;, 0.85);
+        });
+      });
+    });
+  }
+
+  function emptyRowIndex() {
+    for (var i = 0; i &lt; state.rows.length; i++) if (isRowEmpty(state.rows[i])) return i;
+    return state.rows.length &lt; MAX_FUEL_ROWS ? state.rows.length : -1;
+  }
+  var FULL_MSG = &quot;这一页 14 次加油都填满了，没有空行可以填&quot;;
+
+  var FIELDS = [
+    [&quot;date&quot;, &quot;日期&quot;, &#x27;type=&quot;date&quot;&#x27;],
+    [&quot;city&quot;, &quot;城市&quot;, &#x27;type=&quot;text&quot;&#x27;],
+    [&quot;state&quot;, &quot;州&quot;, &#x27;type=&quot;text&quot; autocapitalize=&quot;characters&quot; maxlength=&quot;2&quot;&#x27;],
+    [&quot;zip&quot;, &quot;ZIP 邮编&quot;, &#x27;type=&quot;text&quot; inputmode=&quot;numeric&quot; maxlength=&quot;5&quot;&#x27;],
+    [&quot;gallons&quot;, &quot;柴油加仑&quot;, &#x27;type=&quot;text&quot; inputmode=&quot;decimal&quot;&#x27;],
+    [&quot;price&quot;, &quot;单价 $/加仑&quot;, &#x27;type=&quot;text&quot; inputmode=&quot;decimal&quot;&#x27;],
+    [&quot;diesel&quot;, &quot;柴油总价 $&quot;, &#x27;type=&quot;text&quot; inputmode=&quot;decimal&quot;&#x27;],
+    [&quot;def&quot;, &quot;DEF 金额 $（没有可空）&quot;, &#x27;type=&quot;text&quot; inputmode=&quot;decimal&quot;&#x27;]
+  ];
+  /* 同一张票再拍一次就会算两次钱：所有页里找日期、加仑、金额对得上的 */
+  function findDuplicate(row) {
+    var g = num(row.gallons), d = num(row.diesel), hit = null;
+    function same(a, b) { return a !== null &amp;&amp; b !== null &amp;&amp; Math.abs(a - b) &lt; 0.0005; }
+    pages.forEach(function (page, pi) {
+      page.rows.forEach(function (r, ri) {
+        if (hit || isRowEmpty(r)) return;
+        var gal = same(g, num(r.gallons)), money = same(d, rowDiesel(r)), day = !!row.date &amp;&amp; row.date === r.date;
+        var city = !!row.city &amp;&amp; row.city.trim().toLowerCase() === r.city.trim().toLowerCase();
+        if ((gal &amp;&amp; (money || day)) || (money &amp;&amp; day &amp;&amp; city)) hit = { page: pi, row: ri, r: r };
+      });
+    });
+    return hit;
+  }
+  function duplicateText(h) {
+    return &quot;第 &quot; + (h.page + 1) + &quot; 页第 &quot; + (h.row + 1) + &quot; 次加油已经有了：&quot; +
+      [h.r.date ? fmtDate(h.r.date) : &quot;&quot;, h.r.city, h.r.gallons ? h.r.gallons + &quot; 加仑&quot; : &quot;&quot;,
+        rowDiesel(h.r) !== null ? &quot;$&quot; + fmtMoney(rowDiesel(h.r)) : &quot;&quot;].filter(Boolean).join(&quot;，&quot;) + &quot;。&quot;;
+  }
+
+  var photoUrl = null, spots = {}, dupShown = false;
+  function showPhoto(rec) {
+    if (photoUrl) { URL.revokeObjectURL(photoUrl); photoUrl = null; }
+    $(&quot;ocrPhoto&quot;).classList.toggle(&quot;show&quot;, !!(rec &amp;&amp; rec.photo));
+    $(&quot;ocrView&quot;).classList.remove(&quot;big&quot;); $(&quot;ocrZoom&quot;).textContent = &quot;放大&quot;;
+    if (!rec || !rec.photo) { $(&quot;ocrImg&quot;).removeAttribute(&quot;src&quot;); return; }
+    spots = { head: rec.head, money: rec.money };
+    photoUrl = URL.createObjectURL(rec.photo);
+    $(&quot;ocrImg&quot;).onload = function () { lookAt(&quot;head&quot;); };
+    $(&quot;ocrImg&quot;).src = photoUrl;
+  }
+  function lookAt(what) {
+    var v = $(&quot;ocrView&quot;), big = v.classList.contains(&quot;big&quot;);
+    if (spots[what] === null || spots[what] === undefined) return;
+    v.scrollTop = spots[what] * $(&quot;ocrImg&quot;).offsetHeight;
+    v.scrollLeft = big &amp;&amp; what === &quot;money&quot; ? v.scrollWidth : 0;
+  }
+  $(&quot;ocrToHead&quot;).addEventListener(&quot;click&quot;, function () { lookAt(&quot;head&quot;); });
+  $(&quot;ocrToMoney&quot;).addEventListener(&quot;click&quot;, function () { lookAt(&quot;money&quot;); });
+  function zoomPhoto() {
+    var v = $(&quot;ocrView&quot;), h = $(&quot;ocrImg&quot;).offsetHeight || 1, mid = (v.scrollTop + v.clientHeight / 2) / h;
+    var big = v.classList.toggle(&quot;big&quot;);
+    $(&quot;ocrZoom&quot;).textContent = big ? &quot;缩小&quot; : &quot;放大&quot;;
+    v.scrollTop = mid * $(&quot;ocrImg&quot;).offsetHeight - v.clientHeight / 2;
+  }
+  $(&quot;ocrZoom&quot;).addEventListener(&quot;click&quot;, zoomPhoto);
+  $(&quot;ocrImg&quot;).addEventListener(&quot;click&quot;, zoomPhoto);
+  $(&quot;ocrFields&quot;).addEventListener(&quot;focusin&quot;, function (e) { // 点哪一格，照片就滚到哪一段
+    var k = String(e.target.id || &quot;&quot;).replace(&quot;ocr-&quot;, &quot;&quot;);
+    if (k) lookAt(/^(date|city|state|zip)$/.test(k) ? &quot;head&quot; : &quot;money&quot;);
+  });
+
+  function showConfirm(rec, batch) {
+    var data = rec.data;
+    var idx = emptyRowIndex();
+    if (idx &lt; 0) { setStatus(FULL_MSG, null); toast(FULL_MSG); return false; }
+    var many = batch &amp;&amp; batch.total &gt; 1, more = many &amp;&amp; batch.at &lt; batch.total;
+    $(&quot;ocrTitle&quot;).textContent = many ? &quot;核对第 &quot; + batch.at + &quot; 张，共 &quot; + batch.total + &quot; 张&quot; : &quot;对着油票核对一遍&quot;;
+    $(&quot;ocrTarget&quot;).textContent = &quot;会填进第 &quot; + (currentPage + 1) + &quot; 页的第 &quot; + (idx + 1) + &quot; 次加油&quot; +
+      (data.total ? &quot;。油票整张合计 $&quot; + data.total : &quot;&quot;);
+    var dup = findDuplicate(data);
+    dupShown = !!dup;
+    $(&quot;ocrDup&quot;).classList.toggle(&quot;show&quot;, dupShown);
+    $(&quot;ocrDup&quot;).textContent = dup ? &quot;这张票好像填过了！&quot; + duplicateText(dup) + &quot;再填一次会多算一次钱。&quot; : &quot;&quot;;
+    $(&quot;ocrFill&quot;).classList.toggle(&quot;warn&quot;, dupShown);
+    $(&quot;ocrFill&quot;).textContent = dup ? &quot;不是同一张，照样填&quot; : &quot;核对好了，填进表格&quot;;
+    $(&quot;ocrCancel&quot;).classList.toggle(&quot;main&quot;, dupShown);
+    $(&quot;ocrCancel&quot;).textContent = (dup ? &quot;是同一张，不填&quot; : &quot;这张不填&quot;) + (more ? &quot;，看下一张&quot; : &quot;，关掉&quot;);
+    $(&quot;ocrStop&quot;).style.display = more ? &quot;&quot; : &quot;none&quot;;
+    showPhoto(rec);
+    $(&quot;ocrFields&quot;).innerHTML = FIELDS.map(function (f) {
+      return &#x27;&lt;label class=&quot;f&quot;&gt;&lt;span&gt;&#x27; + f[1] + &#x27;&lt;/span&gt;&lt;input id=&quot;ocr-&#x27; + f[0] + &#x27;&quot; &#x27; + f[2] +
+        &#x27; autocomplete=&quot;off&quot;&gt;&lt;/label&gt;&#x27;;
+    }).join(&quot;&quot;);
+    FIELDS.forEach(function (f) { $(&quot;ocr-&quot; + f[0]).value = data[f[0]] || &quot;&quot;; });
+    var hintEl = $(&quot;ocrHint&quot;);
+    if (data.notes.length) {
+      hintEl.style.display = &#x27;block&#x27;;
+      // 只有全部是“校验通过”这类提示才用绿色；有推算/修正就是黄色，对不上是红字
+      var isOk = function (n) { return /^(校验通过|没有识别到 DEF)/.test(n); };
+      hintEl.className = &#x27;ocr-hint&#x27; + (data.notes.every(isOk) ? &#x27; ok&#x27; : &#x27;&#x27;);
+      hintEl.textContent = &#x27;&#x27;;
+      data.notes.slice().sort(function (x, y) { return isOk(x) - isOk(y); }).forEach(function (n) {
+        var d = document.createElement(&#x27;div&#x27;);
+        d.className = n.indexOf(&#x27;⚠️&#x27;) &gt;= 0 ? &#x27;n-warn&#x27; : (isOk(n) ? &#x27;n-ok&#x27; : &#x27;n-guess&#x27;);
+        d.textContent = &#x27;• &#x27; + n;
+        hintEl.appendChild(d);
+      });
+    } else hintEl.style.display = &quot;none&quot;;
+    $(&quot;ocrMask&quot;).classList.add(&quot;show&quot;);
+    $(&quot;ocrMask&quot;).scrollTop = 0;
+    return true;
+  }
+  var answered = null; // 核对完一张后通知排队的下一张：&quot;fill&quot; / &quot;skip&quot; / &quot;stop&quot;
+  function closeConfirm(how) {
+    $(&quot;ocrMask&quot;).classList.remove(&quot;show&quot;); showPhoto(null); setStatus(&quot;&quot;, null);
+    var f = answered; answered = null; if (f) f(how);
+  }
+
+  $(&quot;ocrCancel&quot;).addEventListener(&quot;click&quot;, function () { closeConfirm(&quot;skip&quot;); });
+  $(&quot;ocrStop&quot;).addEventListener(&quot;click&quot;, function () { closeConfirm(&quot;stop&quot;); });
+  $(&quot;ocrFill&quot;).addEventListener(&quot;click&quot;, function () {
+    if (!$(&quot;ocrMask&quot;).classList.contains(&quot;show&quot;)) return;
+    var idx = emptyRowIndex();
+    if (idx &lt; 0) { toast(FULL_MSG); return; }
+    var row = blankRow();
+    FIELDS.forEach(function (f) { row[f[0]] = $(&quot;ocr-&quot; + f[0]).value.trim(); });
+    row.state = row.state.toUpperCase();
+    /* 票面柴油总价和 加仑×单价 差几分时，以核对过的票面总价为准 */
+    var g = num(row.gallons), p = num(row.price), d = num(row.diesel);
+    row.dieselManual = d !== null &amp;&amp; (g === null || p === null || r2(g * p) !== r2(d));
+    if (isRowEmpty(row)) { toast(&quot;没有内容，没有填进表格&quot;); closeConfirm(&quot;skip&quot;); return; }
+    function put() {
+      if (idx === state.rows.length) state.rows.push(row); else state.rows[idx] = row;
+      afterChange(true);
+      toast(&quot;已填进第 &quot; + (idx + 1) + &quot; 次加油&quot;);
+      var card = document.querySelectorAll(&quot;#rows .row-card&quot;)[idx];
+      if (card) card.scrollIntoView({ behavior: &quot;smooth&quot;, block: &quot;center&quot; });
+      closeConfirm(&quot;fill&quot;);
+    }
+    /* 手改过数字以后才变成重复的，也再问一遍 */
+    var dup = dupShown ? null : findDuplicate(row);
+    if (dup) confirmModal(&quot;这张票好像填过了&quot;, duplicateText(dup) + &quot;再填一次会多算一次钱，确定还要填吗？&quot;, put);
+    else put();
+  });
+
+  function freeRows() {
+    return state.rows.filter(isRowEmpty).length + (MAX_FUEL_ROWS - state.rows.length);
+  }
+  /* 一张或好几张：一张一张核对。看着这一张的时候，后台先认下一张 */
+  function handleFiles(list) {
+    var files = Array.prototype.slice.call(list || []);
+    if (!files.length) return;
+    if (busy) { toast(&quot;上一张还在识别，等一下&quot;); return; }
+    var free = freeRows(), left = 0;
+    if (free &lt; 1) { toast(FULL_MSG); return; }
+    if (files.length &gt; free) { left = files.length - free; files = files.slice(0, free); }
+    var total = files.length, filled = 0, skipped = 0, failed = [], recs = [], stopped = false, job = { dead: false };
+    quiet = false;
+    setBusy(true);
+    setStatus(total &gt; 1 ? &quot;正在认第 1 张，共 &quot; + total + &quot; 张…&quot; : &quot;正在识别…&quot;, 0.02);
+    function rec(i) {
+      if (!recs[i]) { // 排队，一次只认一张
+        recs[i] = tail = tail.catch(function () {}).then(function () {
+          if (job.dead) throw new Error(&#x27;stopped&#x27;);
+          return recognizeFile(files[i], job);
+        }).then(function (r) { files[i] = null; return r; });
+        tail.catch(function () {});
+      }
+      return recs[i];
+    }
+    function finish(msg) {
+      setBusy(false); job.dead = quiet = true;
+      if (total &gt; 1 || msg) {
+        setStatus(msg || &quot;看完了：填了 &quot; + filled + &quot; 张&quot; + (skipped ? &quot;，没填 &quot; + skipped + &quot; 张&quot; : &quot;&quot;) +
+          (failed.length ? &quot;。第 &quot; + failed.join(&quot;、&quot;) + &quot; 张打不开，换一张再试，或者手填&quot; : &quot;&quot;) +
+          (left ? &quot;。这一页空行不够，还有 &quot; + left + &quot; 张没认，请开新的一页再选&quot; : &quot;&quot;) + &quot;。&quot;, null);
+      }
+    }
+    function step(i) {
+      if (stopped || i &gt;= total) { finish(); return; }
+      if (total &gt; 1) setStatus(&quot;正在认第 &quot; + (i + 1) + &quot; 张，共 &quot; + total + &quot; 张…&quot;, 0.3);
+      rec(i).then(function (r) {
+        setStatus(&quot;&quot;, null);
+        if (i + 1 &lt; total) rec(i + 1).catch(function () {}); // 提前认下一张
+        answered = function (how) {
+          recs[i] = null;
+          if (how === &quot;fill&quot;) filled++; else skipped++;
+          if (how === &quot;stop&quot;) { stopped = true; skipped += total - i - 1; }
+          step(i + 1);
+        };
+        if (!showConfirm(r, { at: i + 1, total: total })) { answered = null; stopped = true; left += total - i; finish(); }
+      }, function (err) {
+        if (err &amp;&amp; err.engine) {
+          finish(&quot;识别引擎没下载下来，可能是信号不好。等信号好一点再试一次就行，不用刷新页面；也可以先手填。&quot;);
+          return;
+        }
+        failed.push(i + 1);
+        if (total === 1) finish(&quot;这张照片打不开，换一张再试，或者直接手填。&quot;); else step(i + 1);
+      });
+    }
+    step(0);
+  }
+  [&quot;ocrCamera&quot;, &quot;ocrAlbum&quot;].forEach(function (id) {
+    $(id).addEventListener(&quot;change&quot;, function (e) {
+      var files = Array.prototype.slice.call(e.target.files);
+      e.target.value = &quot;&quot;;
+      handleFiles(files);
+    });
+  });
+})();
+
+/* ================= 备份和恢复 ================= */
+(function () {
+  var MARK = LS_KEY + &quot;-backup&quot;;
+  function pad(n) { return (n &lt; 10 ? &quot;0&quot; : &quot;&quot;) + n; }
+  function showLast() {
+    var t = null;
+    try { t = localStorage.getItem(MARK); } catch (e) {}
+    $(&quot;bkLast&quot;).textContent = t ? &quot;上次备份：&quot; + t : &quot;还没有备份过&quot;;
+  }
+  function savePages() { return pages.filter(function (p) { return !isPageEmpty(p); }); }
+  $(&quot;bkSave&quot;).addEventListener(&quot;click&quot;, function () {
+    var list = savePages();
+    if (!list.length) { toast(&quot;还没有填过内容，不用备份&quot;); return; }
+    var d = new Date();
+    var stamp = d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()) + &quot;-&quot; + pad(d.getHours()) + pad(d.getMinutes());
+    var name = &quot;行程记录备份-&quot; + stamp + &quot;.txt&quot;;
+    var text = JSON.stringify({ app: &quot;ivdr-backup&quot;, v: 1, saved: d.toISOString(), pages: list });
+    var blob = new Blob([text], { type: &quot;text/plain&quot; }), file = null;
+    function done() {
+      try { localStorage.setItem(MARK, (d.getMonth() + 1) + &quot;月&quot; + d.getDate() + &quot;号 &quot; + pad(d.getHours()) + &quot;:&quot; + pad(d.getMinutes()) + &quot;，共 &quot; + list.length + &quot; 页&quot;); } catch (e) {}
+      showLast(); toast(&quot;备份好了，共 &quot; + list.length + &quot; 页&quot;);
+    }
+    try { file = new File([blob], name, { type: &quot;text/plain&quot; }); } catch (e) {}
+    if (file &amp;&amp; navigator.canShare &amp;&amp; navigator.canShare({ files: [file] }) &amp;&amp; navigator.share) {
+      navigator.share({ files: [file] }).then(done, function (err) {
+        if (err &amp;&amp; err.name === &quot;AbortError&quot;) { toast(&quot;已取消，没有备份&quot;); return; }
+        download(blob, name); done();
+      });
+      return;
+    }
+    download(blob, name); done();
+  });
+  $(&quot;bkLoad&quot;).addEventListener(&quot;click&quot;, function () { $(&quot;bkFile&quot;).click(); });
+  $(&quot;bkFile&quot;).addEventListener(&quot;change&quot;, function (e) {
+    var file = e.target.files[0]; e.target.value = &quot;&quot;;
+    if (!file) return;
+    var r = new FileReader();
+    r.onerror = function () { toast(&quot;这个文件打不开&quot;); };
+    r.onload = function () {
+      var s = null;
+      try { s = JSON.parse(String(r.result).replace(/^\uFEFF/, &quot;&quot;)); } catch (err) {}
+      if (!s || s.app !== &quot;ivdr-backup&quot; || !Array.isArray(s.pages)) { toast(&quot;这不是行程记录的备份文件，请重新选&quot;); return; }
+      function key(p) { // 空行不算，内容一样就是同一页
+        return JSON.stringify([PAGE_FIELDS.map(function (k) { return String(p[k] || &quot;&quot;).trim(); }),
+          p.stopRows.filter(function (x) { return !isStopEmpty(x); }), p.rows.filter(function (x) { return !isRowEmpty(x); })]);
+      }
+      var have = {}; pages.forEach(function (p) { have[key(p)] = true; });
+      var add = [], same = 0;
+      s.pages.map(sanitizePage).forEach(function (p) {
+        if (isPageEmpty(p)) return;
+        if (have[key(p)]) { same++; return; }
+        have[key(p)] = true; add.push(p);
+      });
+      if (!add.length) { toast(&quot;备份里的 &quot; + same + &quot; 页，手机里都有，不用恢复&quot;); return; }
+      confirmModal(&quot;恢复 &quot; + add.length + &quot; 页记录？&quot;, &quot;会把备份里的 &quot; + add.length + &quot; 页加到现有的页后面，现有的记录不动。&quot; +
+        (same ? &quot;另外 &quot; + same + &quot; 页手机里已经有了，不重复加。&quot; : &quot;&quot;), function () {
+        pages = pages.filter(function (p) { return !isPageEmpty(p); }).concat(add);
+        currentPage = pages.length - add.length;
+        state = pages[currentPage];
+        renderCurrentPage();
+        window.scrollTo({ top: 0, behavior: &quot;smooth&quot; });
+        toast(&quot;已恢复 &quot; + add.length + &quot; 页&quot;);
+      });
+    };
+    r.readAsText(file);
+  });
+  showLast();
+
+  /* ================= 放到主屏幕的提醒 ================= */
+  var TIP = LS_KEY + &quot;-hometip&quot;, ua = navigator.userAgent || &quot;&quot;, installed = false, seen = null;
+  try {
+    installed = !!(window.top.navigator.standalone || window.top.matchMedia(&quot;(display-mode: standalone)&quot;).matches);
+  } catch (e) {}
+  try { seen = localStorage.getItem(TIP); } catch (e) {}
+  var steps = null, title = &quot;把它放到手机主屏幕，记录更不容易丢&quot;, more = &quot;&quot;;
+  if (/MicroMessenger/i.test(ua)) {
+    title = &quot;请换成手机自己的浏览器打开&quot;;
+    steps = [&quot;点右上角的三个点&quot;, isIOS() ? &quot;选「在 Safari 中打开」&quot; : &quot;选「在浏览器打开」&quot;, &quot;以后都从那里打开，记录才在同一个地方&quot;];
+    more = &quot;在微信里填的，换了浏览器会看不到。&quot;;
+  } else if (isIOS()) {
+    steps = [&quot;点 Safari 的分享按钮（方框带向上箭头）。看不到就先点地址栏旁边的菜单&quot;, &quot;往下找到「添加到主屏幕」，再点「添加」&quot;, &quot;以后都从主屏幕的图标打开&quot;];
+    more = &quot;太久没打开这个网页，苹果可能会清掉存在 Safari 里的记录，放到主屏幕会安全很多。&quot;;
+  } else if (/Android/i.test(ua)) {
+    steps = [&quot;点浏览器右上角的三个点&quot;, &quot;选「添加到主屏幕」&quot;, &quot;以后都从主屏幕的图标打开&quot;];
+    more = &quot;放到主屏幕，下次好找，也不容易被清理掉。&quot;;
+  }
+  if (steps &amp;&amp; !installed &amp;&amp; !seen) {
+    if (savePages().length || (function () { try { return /&quot;(date|driver1|truck)&quot;:&quot;[^&quot;]/.test(localStorage.getItem(LS_KEY) || &quot;&quot;); } catch (e) { return false; } })()) {
+      more += &quot;已经填过的记录不一定会跟过去：先到下面点「备份全部记录」，从新的地方打开后再点「从备份恢复」。&quot;;
+    }
+    $(&quot;tipTitle&quot;).textContent = title;
+    $(&quot;tipSteps&quot;).innerHTML = steps.map(function (x) { return &quot;&lt;li&gt;&quot; + xmlEsc(x) + &quot;&lt;/li&gt;&quot;; }).join(&quot;&quot;);
+    $(&quot;tipMore&quot;).textContent = more;
+    $(&quot;homeTip&quot;).classList.add(&quot;show&quot;);
+  }
+  $(&quot;tipClose&quot;).addEventListener(&quot;click&quot;, function () {
+    try { localStorage.setItem(TIP, &quot;1&quot;); } catch (e) {}
+    $(&quot;homeTip&quot;).classList.remove(&quot;show&quot;);
+  });
+})();
+
+/* ================= 启动 ================= */
+loadState();
+renderHead();
+renderStopRows();
+renderRows();
+renderTotals();
+renderPager();
+drawForm($(&quot;preview&quot;), 2);
+saveState(); /* 旧单页数据迁移后立刻按多页格式存回，不丢失 */
+/* 存一份在手机里，没信号也能打开 */
+if (window.top === window &amp;&amp; &quot;serviceWorker&quot; in navigator) {
+  navigator.serviceWorker.register(&quot;../sw.js&quot;).catch(function () {});
+}
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+</div>
+<script>
+  (function () {
+    var tabs = [
+      { btn: document.getElementById('tab-report'), frame: document.getElementById('frame-report') },
+      { btn: document.getElementById('tab-ivdr'), frame: document.getElementById('frame-ivdr') }
+    ];
+    function show(idx) {
+      tabs.forEach(function (t, i) {
+        var on = i === idx;
+        t.btn.classList.toggle('active', on);
+        t.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        t.frame.classList.toggle('active', on);
+      });
+    }
+    tabs[0].btn.addEventListener('click', function () { show(0); });
+    tabs[1].btn.addEventListener('click', function () { show(1); });
+  })();
+  // 存一份在手机里，没信号也能打开
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
