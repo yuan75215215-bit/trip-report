@@ -349,7 +349,22 @@ async function load(file){if(!file)return;show(3);$('say').textContent='正在�
   const u=URL.createObjectURL(file),i=new Image;i.src=u;try{await i.decode()}catch(e){show(1);alertBox('这张照片打不开，换一张试试。');return}
   const k=Math.min(1,4032/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);
   im={w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data};src=c;uB=c.toDataURL('image/jpeg',.8);await new Promise(r=>setTimeout(r,30));
-  const f=Scan.findCorners(im);q=f.q;sure=f.sure;show(2);paint();tips()}
+  const id=++photo;touched=false;$('say').textContent='正在找纸的四个角';await new Promise(r=>setTimeout(r,30));
+  const more=Helper.send(c,id),f=Scan.findCorners(im);q=f.q;sure=f.sure;
+  if(more){const slow=Symbol(),p=more(q),first=await Promise.race([p,new Promise(r=>setTimeout(r,Helper.warm()?3500:250,slow))]);if(id!=photo)return;
+    if(first!==slow)settle(f,first);else p.then(m=>{if(id==photo&&at==2&&!touched&&drag<0&&settle(f,m)){lines();tips()}})}
+  show(2);paint();tips()}
+// OpenCV 帮忙核对四个角：平时用原来的；两边不一样、而且它明显更有把握，才听它的
+let photo=0,touched=false;
+function settle(f,m){if(!m||!m.q)return false;const D=Math.hypot(m.q[0][0]-m.q[2][0],m.q[0][1]-m.q[2][1]);let d=1e9;for(let k=0;k<4;k++)d=Math.min(d,Math.max(...f.q.map((p,i)=>Math.hypot(p[0]-m.q[(i+k)%4][0],p[1]-m.q[(i+k)%4][1]))));
+  if(d<.025*D){sure=true;return true}
+  if(m.mine-m.old>.09){q=m.q.map(p=>[...p]);sure=m.mine>=.72;return true}
+  sure=f.sure&&f.score>=.75;return true}
+const Helper=(()=>{let w=null,ever=false,dead=0,wait={};const start=()=>{if(w||dead>1||!/^http/.test(location.protocol)||!window.Worker)return;try{w=new Worker('opencv/finder.js');w.onmessage=e=>{const m=e.data;if(m.ready)ever=true;else if(m.fail)stop(1);else if(wait[m.id]){wait[m.id](m);delete wait[m.id]}};w.onerror=()=>stop(1)}catch(e){dead=9}};
+  const stop=bad=>{if(bad)dead++;if(w)w.terminate();w=null;for(const k in wait)wait[k](null);wait={}};
+  return{start,stop,warm:()=>ever,send(c,id){start();if(!w)return null;const k=Math.min(1,1600/Math.max(c.width,c.height)),t=document.createElement('canvas');t.width=Math.round(c.width*k);t.height=Math.round(c.height*k);const x=t.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(c,0,0,t.width,t.height);const d=x.getImageData(0,0,t.width,t.height).data,fx=t.width/c.width,fy=t.height/c.height;
+    w.postMessage({id,im:{w:t.width,h:t.height,d}},[d.buffer]);return old=>new Promise(ok=>{wait[id]=m=>ok(m&&m.q?{...m,q:m.q.map(p=>[p[0]/fx,p[1]/fy])}:null);w?w.postMessage({id,old:old.map(p=>[p[0]*fx,p[1]*fy])}):ok(null)})}}})();
+setTimeout(Helper.start,1200);
 function tips(){const l=sure?Scan.advice(im,q).list:["没看清纸的边。靠近一点，让纸占满画面，纸和桌面颜色分得开一点。"];$("adv").hidden=!l.length;$("adv").innerHTML=l.length?"<b>建议重拍：</b>"+l.map(t=>"<div>"+t+"</div>").join(""):""}
 function alertBox(t){let n=$('err');if(!n){n=document.createElement('div');n.id='err';n.className='note';$('s1').querySelector('.btn').before(n)}n.textContent=t}
 const PAD=22;
@@ -358,12 +373,12 @@ function lines(){const c=$('cv'),k=c.clientWidth/im.w,L=c.offsetLeft,T=c.offsetT
   const n=Scan.cutOff(im,q).n;$('tip2').textContent=!sure?'这张没看准，请把橙色圆点拖到纸的四个角上。':'不准就把橙色圆点拖到纸角上。';if(n>0){$('tip2').textContent+=' 有'+n+'个角贴着照片边，可能没拍全，能重拍最好重拍。'}}
 const ed=$('edit');let off=[0,0];
 ed.addEventListener('pointerdown',e=>{const r=$('cv').getBoundingClientRect(),k=r.width/im.w,x=e.clientX-r.left,y=e.clientY-r.top;let b=1e9;q.forEach((a,i)=>{const d=Math.hypot(a[0]*k-x,a[1]*k-y);if(d<b){b=d;drag=i}});if(b>60){drag=-1;return}off=[q[drag][0]-x/k,q[drag][1]-y/k];ed.setPointerCapture(e.pointerId);e.preventDefault();lens();lines()});
-ed.addEventListener('pointermove',e=>{if(drag<0)return;const r=$('cv').getBoundingClientRect(),k=r.width/im.w;q[drag]=[Math.max(0,Math.min(im.w,(e.clientX-r.left)/k+off[0])),Math.max(0,Math.min(im.h,(e.clientY-r.top)/k+off[1]))];sure=true;lens();lines()});
+ed.addEventListener('pointermove',e=>{if(drag<0)return;const r=$('cv').getBoundingClientRect(),k=r.width/im.w;q[drag]=[Math.max(0,Math.min(im.w,(e.clientX-r.left)/k+off[0])),Math.max(0,Math.min(im.h,(e.clientY-r.top)/k+off[1]))];sure=true;touched=true;lens();lines()});
 const up=()=>{if(drag<0)return;drag=-1;$('lens').hidden=true;lines();tips()};ed.addEventListener('pointerup',up);ed.addEventListener('pointercancel',up);
 function lens(){const l=$('lens'),x=l.getContext('2d'),[a,b]=q[drag],s=im.w*.13;l.hidden=false;const left=a>im.w/2;l.style.left=left?'8px':'auto';l.style.right=left?'auto':'8px';if(b<im.h*.35&&0)l.style.top='auto';x.fillStyle='#33373a';x.fillRect(0,0,256,256);x.drawImage(src,a-s/2,b-s/2,s,s,0,0,256,256);x.strokeStyle='#ff5a14';x.lineWidth=4;x.beginPath();x.moveTo(128,92);x.lineTo(128,164);x.moveTo(92,128);x.lineTo(164,128);x.stroke()}
 const prog=v=>$('bar').firstChild.style.width=Math.round(v*100)+'%';
 const convex=()=>{let s=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=q[(i+2)%4],z=(b[0]-a[0])*(c[1]-b[1])-(b[1]-a[1])*(c[0]-b[0]);if(z<=0)return false;s+=z}return s>im.w*im.h*.05};
-async function go(){job++;if(!convex()){$('tip2').textContent='四个点的位置不对，请按纸的四个角摆好。';return}show(3);prog(0);try{
+async function go(){job++;if(!convex()){$('tip2').textContent='四个点的位置不对，请按纸的四个角摆好。';return}show(3);prog(0);touched=true;Helper.stop();try{
   const D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),sm=Math.min(D(q[0],q[1])/1700,D(q[3],q[2])/1700,D(q[0],q[3])/2200,D(q[1],q[2])/2200);let im2=im,q2=q;
   if(sm>1.2){const k=1.1/sm,c=document.createElement('canvas');c.width=Math.round(im.w*k);c.height=Math.round(im.h*k);const x=c.getContext('2d',{willReadFrequently:true});x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);im2={w:c.width,h:c.height,d:x.getImageData(0,0,c.width,c.height).data};q2=q.map(p=>[p[0]*c.width/im.w,p[1]*c.height/im.h])}
   res=await Scan.run(im2,q2,(v,t)=>{prog(v);$('say').textContent=t},im2==im?null:im);
