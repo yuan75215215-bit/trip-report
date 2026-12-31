@@ -41,11 +41,8 @@ body{margin:0}
 /* ===== 出发汇报（调度 Google 表格，直接嵌在这一页） ===== */
 #tool-report{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 /* 表格整张铺开（框比表格还高，表格自己就没有滚动条），滚动的是外面整个页面，
-   这样外面的脚本才拉得动它。别再把框改回一屏高。 */
+   键盘挡住时手指往上滑一下就能看到。别再把框改回一屏高。 */
 #tool-report .form-frame{width:100%;height:3000px;border:0;display:block;background:#ffffff}
-/* 透明的感应层，只在苹果手机上、只盖屏幕下面那一截（键盘会挡住的地方） */
-#tap-sense{position:fixed;left:0;right:0;bottom:0;height:62vh;z-index:10;pointer-events:none;background:transparent;-webkit-tap-highlight-color:transparent}
-#tap-sense.on{pointer-events:auto}
 /* 键盘开着时切换按钮先让开，提醒条留在最上面 */
 body.kb-open .tabs{position:relative}
 body.kb-open #tool-report .date-remind{top:0}
@@ -220,7 +217,6 @@ body.kb-open #tool-report{padding-bottom:60vh} /* 最后一题也有地方往上
   <iframe class="form-frame" id="dispatch-form" title="出发汇报表（调度表格）"
     src="https://docs.google.com/forms/d/e/1FAIpQLSeKjTwHa6fzkGPYV-Lp3XkPBpXlYAbqJpaBSBsionRdzbZlnA/viewform?embedded=true" loading="eager"
     referrerpolicy="no-referrer-when-downgrade"></iframe>
-  <div id="tap-sense" aria-hidden="true"></div>
 </div>
 </div>
 
@@ -253,16 +249,11 @@ body.kb-open #tool-report{padding-bottom:60vh} /* 最后一题也有地方往上
   });
 })();
 
-/* ===== 出发汇报：键盘弹起时，把刚点的那一栏拉到键盘上方；交完表回到顶部 =====
-   苹果手机不会替谷歌表格往上推，而表格是谷歌的，外面看不到点了哪一栏。
-   办法：屏幕下半截盖一层透明感应层，手指一碰就记下位置，同时马上让开，
-   这一下点击照样落到下面的表格上；键盘弹起后按记下的位置把页面拉上去。
-   安卓会自己推，不用这一层。 */
+/* ===== 出发汇报：键盘开着时按钮让开、提醒条留在最上面；交完表回到顶部 =====
+   试过在表格上盖透明层来记点击位置，苹果手机上会吃掉点击、选不中选项，已拿掉，别再加。 */
 (function () {
   var frame = document.getElementById('dispatch-form');
   var report = document.getElementById('tool-report');
-  var strip = document.getElementById('date-remind');
-  var sense = document.getElementById('tap-sense');
   var vv = window.visualViewport;
   if (!frame || !report) return;
 
@@ -272,93 +263,20 @@ body.kb-open #tool-report{padding-bottom:60vh} /* 最后一题也有地方往上
     loads++;
     if (loads > 1 && report.classList.contains('active')) window.scrollTo(0, 0);
   });
+
   if (!vv) return;
-
-  var ios = /iP(hone|ad|od)/.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var fullH = 0, lastW = 0, kb = false, tap = null, back = null, timers = [];
-  var startX = 0, startY = 0, pan = false;
-
-  /* 链接带 debug 时，在提醒条下面显示一行测试数字；平时没有 */
-  var box = null, lines = [];
-  if (/[?&]debug/.test(location.search)) {
-    box = document.createElement('div');
-    box.style.cssText = 'font-size:13px;font-weight:600;white-space:normal;color:#b00020';
-    strip.appendChild(box);
-  }
-  function log(t) {
-    if (!box) return;
-    lines.push(t); lines = lines.slice(-6);
-    box.textContent = lines.join(' ｜ ');
-  }
-
-  function arm() { /* 感应层该不该在 */
-    sense.classList.toggle('on', ios && !kb && report.classList.contains('active'));
-  }
-  sense.addEventListener('touchstart', function (e) {
-    if (e.touches.length !== 1) return;
-    var t = e.touches[0];
-    tap = { y: t.clientY + window.pageYOffset, at: Date.now() }; /* 整页里的位置 */
-    startX = t.clientX; startY = t.clientY; pan = false;
-    log('按下 ' + Math.round(t.clientY));
-    sense.classList.remove('on');
-    document.elementFromPoint(t.clientX, t.clientY); /* 让“让开”立刻生效 */
-    clearTimeout(back);
-    back = setTimeout(arm, 3000); /* 万一收不到松手，也会回来 */
-  }, { passive: false }); /* 必须是 false：手机会等这里让开了，才去判断点到了谁；
-                              true 的话两边抢跑，第一下点击会被感应层吃掉 */
-
-/* 滑动不算点击：位置作废，松手马上回来接着等。
-     不然滑完立刻点，记下的还是滑动起点，会以为不用拉。 */
-  sense.addEventListener('touchmove', function (e) {
-    var t = e.touches[0];
-    if (!pan && (Math.abs(t.clientX - startX) > 10 || Math.abs(t.clientY - startY) > 10)) {
-      pan = true; tap = null;
-      log('滑动');
-    }
-  }, { passive: true });
-  ['touchend', 'touchcancel'].forEach(function (ev) {
-    sense.addEventListener(ev, function () {
-      clearTimeout(back);
-      if (pan) arm(); else back = setTimeout(arm, 700); /* 点击：等手机把这一下送到表格 */
-    }, { passive: true });
-  });
-
-  function lift() {
-    if (!kb) return;
-    if (!tap) { log('没有记到位置'); return; }
-    var top = strip.offsetHeight + 40, bottom = vv.height - 60;
-    var y = tap.y - vv.pageTop; /* 那一栏现在在可见区域里的高度 */
-    var from = vv.pageTop;
-    if (y > bottom || y < top) window.scrollBy(0, Math.round(y - (top + bottom) / 2));
-    log('格子 ' + Math.round(y) + ' 可见 ' + Math.round(top) + '-' + Math.round(bottom) + ' 拉了 ' + Math.round(vv.pageTop - from));
-  }
+  var fullH = 0, lastW = 0;
   function check() {
     var h = vv.height * vv.scale; /* 乘回缩放，手指放大页面不算键盘弹起 */
     var w = document.documentElement.clientWidth;
     if (w !== lastW) { lastW = w; fullH = 0; } /* 手机横竖转了，重新记满高 */
     if (h > fullH) fullH = h;
-    var now = report.classList.contains('active') && h < fullH - 150;
-    if (now === kb) return;
-    kb = now;
-    document.body.classList.toggle('kb-open', kb);
-    timers.forEach(clearTimeout); timers = [];
-    if (kb) {
-      if (tap && Date.now() - tap.at > 2500) tap = null; /* 不是刚才那一下点出来的 */
-      /* 键盘动画过程中和停稳后各对一次；已经看得见就不动 */
-      timers = [setTimeout(lift, 60), setTimeout(lift, 400), setTimeout(lift, 900)];
-      log('键盘开 ' + Math.round(h) + '/' + Math.round(fullH));
-    } else {
-      tap = null;
-      clearTimeout(back);
-      arm();
-    }
+    document.body.classList.toggle('kb-open',
+      report.classList.contains('active') && h < fullH - 150);
   }
-  check(); arm();
+  check();
   vv.addEventListener('resize', check);
-  document.querySelector('.tabs').addEventListener('click', function () {
-    setTimeout(function () { check(); arm(); }, 0);
-  });
+  document.querySelector('.tabs').addEventListener('click', function () { setTimeout(check, 0); });
 })();
 </script>
 
