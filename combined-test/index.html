@@ -40,12 +40,29 @@ body{margin:0}
 
 /* ===== 出发汇报（调度 Google 表格，直接嵌在这一页） ===== */
 #tool-report{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-/* 表格不再嵌在页面里：嵌着时苹果手机键盘会挡住小时/分钟，试了几版都推不动。
-   现在点大按钮直接打开谷歌原页面填。 */
-#tool-report .open-form{box-sizing:border-box;display:block;margin:28px 16px 0;padding:24px 12px;border-radius:16px;background:#1f4e79;color:#ffffff;font-size:25px;font-weight:800;line-height:1.35;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
-#tool-report .open-form:active{opacity:.85}
-#tool-report .open-hint{margin:14px 18px 0;text-align:center;font-size:17px;line-height:1.5;color:#5d6b7a}
-@media (prefers-color-scheme: dark){#tool-report .open-form{background:#2f6ea8}#tool-report .open-hint{color:#a7b4c2}}
+/* 自己的填写页：时间用按钮和下拉选，不弹键盘。谷歌表格嵌着填、单独打开填，
+   苹果手机的键盘都会挡住小时/分钟，外面改不了它。 */
+#tool-report{--bg:#eef1f4;--card:#ffffff;--ink:#17202b;--sub:#5d6b7a;--line:#cbd5df;--fill:#f6f8fa;--on:#1f4e79;--bad:#c0392b;color:var(--ink);font-size:18px;line-height:1.45;padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))}
+@media (prefers-color-scheme: dark){#tool-report{--card:#1a232e;--ink:#f2f5f8;--sub:#a7b4c2;--line:#3a4a5a;--fill:#212c38;--on:#2f6ea8;--bad:#ff8a7a}}
+#tool-report *{box-sizing:border-box}
+#tool-report .rf{max-width:640px;margin:0 auto;padding:14px 14px 0}
+#tool-report .q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+#tool-report .q.miss{border:2px solid var(--bad)}
+#tool-report .q-t{display:block;font-size:19px;font-weight:800;margin-bottom:8px}
+#tool-report .q-t small{font-size:15px;font-weight:500;color:var(--sub)}
+#tool-report .q input,#tool-report .q select{width:100%;min-width:0;min-height:56px;padding:8px 12px;border:2px solid var(--line);border-radius:12px;background-color:var(--fill);color:var(--ink);font:inherit;font-size:20px;font-weight:600;-webkit-appearance:none;appearance:none}
+#tool-report .q input::placeholder{color:var(--sub);font-weight:500}
+#tool-report .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#tool-report .row + .row,#tool-report .q input + .row{margin-top:10px}
+#tool-report .row > *{min-width:0}
+#tool-report .q button,#tool-report .send{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#tool-report .q button{min-height:56px;padding:8px 6px;border:2px solid var(--line);border-radius:12px;background:var(--fill);color:var(--ink);font-size:19px;font-weight:700}
+#tool-report .q button[aria-pressed="true"]{background:var(--on);border-color:var(--on);color:#ffffff}
+#tool-report .said{margin:10px 0 0;font-size:20px;font-weight:800;min-height:29px}
+#tool-report .said.none{font-size:16px;font-weight:500;color:var(--sub)}
+#tool-report .send{width:100%;min-height:68px;border:0;border-radius:14px;background:var(--on);color:#ffffff;font-size:22px;font-weight:800}
+#tool-report .msg{margin:12px 4px 0;font-size:18px;font-weight:700;text-align:center;color:var(--bad)}
+#tool-report .alt{display:block;margin:18px 0 0;padding:10px;text-align:center;font-size:16px;color:var(--sub)}
 #tool-report .date-remind{background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:12px;font-size:19px;font-weight:800;line-height:1.5}
 @media (prefers-color-scheme: dark){#tool-report .date-remind{background:#3d2f05;color:#ffd970;border-bottom-color:#b97f06}}
 
@@ -207,9 +224,114 @@ body{margin:0}
   <div>⚠️ 到达日期填到达那天，别填今天</div>
   <div>⚠️ 年份看清：2027年1月选2027-01</div>
 </div>
-<a class="open-form" id="open-form" href="https://docs.google.com/forms/d/e/1FAIpQLSeKjTwHa6fzkGPYV-Lp3XkPBpXlYAbqJpaBSBsionRdzbZlnA/viewform">打开出发汇报表格</a>
-<p class="open-hint">填完点表格最下面的提交，再返回这里。</p>
+<div class="rf">
+  <div class="q" id="q-name"><label class="q-t" for="rf-name">姓名 <small>两个人开就写两个人的名字</small></label>
+    <input type="text" id="rf-name" autocomplete="off" placeholder="如 John + Mike" /></div>
+  <div class="q" id="q-truck"><label class="q-t" for="rf-truck">车头号</label>
+    <input type="text" id="rf-truck" autocomplete="off" /></div>
+  <div class="q" id="q-trailer"><label class="q-t" for="rf-trailer">柜号</label>
+    <input type="text" id="rf-trailer" autocomplete="off" autocapitalize="characters" /></div>
+  <div class="q" id="q-dir"><span class="q-t">方向</span>
+    <div class="row">
+      <button type="button" data-g="dir" data-v="out" aria-pressed="false">出城 CA→GA</button>
+      <button type="button" data-g="dir" data-v="back" aria-pressed="false">回程 GA→CA</button>
+    </div></div>
+  <div class="q" id="q-arr">
+    <label class="q-t" for="arr-date">预计到达 <small>填到达那天</small></label>
+    <input type="date" id="arr-date" />
+    <div class="row" role="group" aria-label="上午或下午">
+      <button type="button" data-g="arr-ap" data-v="AM" aria-pressed="false">上午</button>
+      <button type="button" data-g="arr-ap" data-v="PM" aria-pressed="false">下午</button>
+    </div>
+    <div class="row">
+      <select id="arr-h" aria-label="小时"><option value="">选小时</option><option value="1">1点</option><option value="2">2点</option><option value="3">3点</option><option value="4">4点</option><option value="5">5点</option><option value="6">6点</option><option value="7">7点</option><option value="8">8点</option><option value="9">9点</option><option value="10">10点</option><option value="11">11点</option><option value="12">12点</option></select>
+      <select id="arr-m" aria-label="分钟"><option value="">选分钟</option><option value="00">00分</option><option value="05">05分</option><option value="10">10分</option><option value="15">15分</option><option value="20">20分</option><option value="25">25分</option><option value="30">30分</option><option value="35">35分</option><option value="40">40分</option><option value="45">45分</option><option value="50">50分</option><option value="55">55分</option></select>
+    </div>
+    <p class="said none" id="arr-said" aria-live="polite"></p>
+  </div>
+  <div class="q" id="q-run"><span class="q-t">连跑还是不连跑？</span>
+    <div class="row">
+      <button type="button" data-g="run" data-v="yes" aria-pressed="false">连跑</button>
+      <button type="button" data-g="run" data-v="no" aria-pressed="false">不连跑</button>
+    </div></div>
+  <div class="q" id="q-nxt">
+    <label class="q-t" for="nxt-date">下一趟最早能出发 <small>可以不填</small></label>
+    <input type="date" id="nxt-date" />
+    <div class="row" role="group" aria-label="上午或下午">
+      <button type="button" data-g="nxt-ap" data-v="AM" aria-pressed="false">上午</button>
+      <button type="button" data-g="nxt-ap" data-v="PM" aria-pressed="false">下午</button>
+    </div>
+    <div class="row">
+      <select id="nxt-h" aria-label="小时"><option value="">选小时</option><option value="1">1点</option><option value="2">2点</option><option value="3">3点</option><option value="4">4点</option><option value="5">5点</option><option value="6">6点</option><option value="7">7点</option><option value="8">8点</option><option value="9">9点</option><option value="10">10点</option><option value="11">11点</option><option value="12">12点</option></select>
+      <select id="nxt-m" aria-label="分钟"><option value="">选分钟</option><option value="00">00分</option><option value="05">05分</option><option value="10">10分</option><option value="15">15分</option><option value="20">20分</option><option value="25">25分</option><option value="30">30分</option><option value="35">35分</option><option value="40">40分</option><option value="45">45分</option><option value="50">50分</option><option value="55">55分</option></select>
+    </div>
+    <p class="said none" id="nxt-said" aria-live="polite"></p>
+  </div>
+  <button type="button" class="send" id="rf-send">提交给调度</button>
+  <p class="msg" id="rf-msg" role="status" aria-live="polite"></p>
+  <a class="alt" href="https://docs.google.com/forms/d/e/1FAIpQLSeKjTwHa6fzkGPYV-Lp3XkPBpXlYAbqJpaBSBsionRdzbZlnA/viewform">打开谷歌原表格</a>
 </div>
+</div>
+
+<script>
+/* ===== 出发汇报填写页（每次打开都是空的，不记内容） ===== */
+(function () {
+  var root = document.getElementById('tool-report'), pick = {};
+  function $(id) { return document.getElementById(id); }
+  /* 选好的时间用大字念一遍；年份不是今年就写出来 */
+  function read(k) {
+    var d = $(k + '-date').value, ap = pick[k + '-ap'], h = $(k + '-h').value, m = $(k + '-m').value;
+    var n = (d ? 1 : 0) + (ap ? 1 : 0) + (h ? 1 : 0) + (m ? 1 : 0);
+    return { n: n, d: d, ap: ap, h: h, m: m };
+  }
+  function say(k) {
+    var t = read(k), out = [];
+    if (t.d) {
+      var p = t.d.split('-'), day = new Date(+p[0], p[1] - 1, +p[2]);
+      out.push(p[0] + '年' + (+p[1]) + '月' + (+p[2]) + '号 周' + '日一二三四五六'.charAt(day.getDay()));
+    }
+    if (t.ap || t.h || t.m) out.push((t.ap ? (t.ap === 'AM' ? '上午' : '下午') : '') + (t.h || '--') + ':' + (t.m || '--'));
+    $(k + '-said').textContent = out.length ? out.join('　') : '还没选';
+    $(k + '-said').classList.toggle('none', !out.length);
+  }
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('button[data-g]');
+    if (!b) return;
+    var g = b.getAttribute('data-g'), v = b.getAttribute('data-v');
+    pick[g] = pick[g] === v ? '' : v; /* 再点一下取消 */
+    root.querySelectorAll('button[data-g="' + g + '"]').forEach(function (x) {
+      x.setAttribute('aria-pressed', x.getAttribute('data-v') === pick[g] ? 'true' : 'false');
+    });
+    b.closest('.q').classList.remove('miss');
+    if (/-ap$/.test(g)) say(g.slice(0, 3));
+  });
+  ['input', 'change'].forEach(function (ev) {
+    root.addEventListener(ev, function (e) {
+      var q = e.target.closest('.q');
+      if (q) q.classList.remove('miss');
+      say('arr'); say('nxt');
+    });
+  });
+  say('arr'); say('nxt');
+
+  $('rf-send').addEventListener('click', function () {
+    var bad = [], nx = read('nxt').n;
+    ['name', 'truck', 'trailer'].forEach(function (k) { if (!$('rf-' + k).value.trim()) bad.push('q-' + k); });
+    if (!pick.dir) bad.push('q-dir');
+    if (read('arr').n < 4) bad.push('q-arr');
+    if (!pick.run) bad.push('q-run');
+    if (nx > 0 && nx < 4) bad.push('q-nxt'); /* 可以全空，不能只填一半 */
+    root.querySelectorAll('.q').forEach(function (q) { q.classList.toggle('miss', bad.indexOf(q.id) >= 0); });
+    if (bad.length) {
+      $('rf-msg').textContent = '红框的还没填好';
+      $(bad[0]).scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
+    /* 还差谷歌表格每一栏的编号（entry.xxx），拿到后在这里接上提交 */
+    $('rf-msg').textContent = '测试版：还没接上调度的表格，这次没有发出去。';
+  });
+})();
+</script>
 
 <div class="tool" id="tool-ivdr">
 <div class="wrap">
