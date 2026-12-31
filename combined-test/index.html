@@ -63,7 +63,7 @@ body{margin:0}
 #tool-report .send{width:100%;min-height:68px;border:0;border-radius:14px;background:var(--on);color:#ffffff;font-size:22px;font-weight:800}
 #tool-report .msg{margin:12px 4px 0;font-size:18px;font-weight:700;text-align:center;color:var(--bad)}
 #tool-report .alt{display:block;margin:18px 0 0;padding:10px;text-align:center;font-size:16px;color:var(--sub)}
-#tool-report .date-remind{background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:12px;font-size:19px;font-weight:800;line-height:1.5}
+#tool-report .date-remind{position:sticky;top:calc(72px + env(safe-area-inset-top,0px));z-index:20;background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:12px;font-size:19px;font-weight:800;line-height:1.5}
 @media (prefers-color-scheme: dark){#tool-report .date-remind{background:#3d2f05;color:#ffd970;border-bottom-color:#b97f06}}
 
 /* ===== 个人行程记录 ===== */
