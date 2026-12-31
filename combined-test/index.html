@@ -40,19 +40,14 @@ body{margin:0}
 
 /* ===== 出发汇报（调度 Google 表格，直接嵌在这一页） ===== */
 #tool-report{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-/* 表格整张铺开（框比表格还高，表格自己就没有滚动条），滚动的是外面整个页面。
-   这样点小时/分钟时，手机自带的“把正在填的那一栏推到键盘上方”才推得动。
-   别再把框改回一屏高：那样表格在框里自己滚，键盘一挡手机推不动它。 */
-#tool-report .form-frame{width:100%;height:3000px;border:0;display:block;background:#ffffff}
-/* 键盘开着时，按钮和提醒条跟着页面滚走，不占键盘上方那点地方（只换定位，不改排版，页面不会跳） */
-body.kb-open .tabs,body.kb-open #tool-report .date-remind{position:relative;top:0}
-#tool-report .date-remind{position:sticky;top:calc(72px + env(safe-area-inset-top,0px));z-index:20;background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:9px 12px;font-size:19px;font-weight:800;line-height:1.4;letter-spacing:.01em}
-#tool-report .date-remind div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 表格不再嵌在页面里：嵌着时苹果手机键盘会挡住小时/分钟，试了几版都推不动。
+   现在点大按钮直接打开谷歌原页面填。 */
+#tool-report .open-form{box-sizing:border-box;display:block;margin:28px 16px 0;padding:24px 12px;border-radius:16px;background:#1f4e79;color:#ffffff;font-size:25px;font-weight:800;line-height:1.35;text-align:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+#tool-report .open-form:active{opacity:.85}
+#tool-report .open-hint{margin:14px 18px 0;text-align:center;font-size:17px;line-height:1.5;color:#5d6b7a}
+@media (prefers-color-scheme: dark){#tool-report .open-form{background:#2f6ea8}#tool-report .open-hint{color:#a7b4c2}}
+#tool-report .date-remind{background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:12px;font-size:19px;font-weight:800;line-height:1.5}
 @media (prefers-color-scheme: dark){#tool-report .date-remind{background:#3d2f05;color:#ffd970;border-bottom-color:#b97f06}}
-#tool-report .date-remind.pulse{animation:date-remind-pulse .65s ease-in-out 4}
-@keyframes date-remind-pulse{0%,100%{background:#fff3cd}50%{background:#ffd24d;box-shadow:inset 0 0 0 3px #e6a817}}
-@media (prefers-color-scheme: dark){@keyframes date-remind-pulse{0%,100%{background:#3d2f05}50%{background:#7a5a00;box-shadow:inset 0 0 0 3px #ffd970}}}
-@media (prefers-reduced-motion: reduce){#tool-report .date-remind.pulse{animation:none;box-shadow:inset 0 0 0 3px #e6a817}}
 
 /* ===== 个人行程记录 ===== */
 #tool-ivdr{--bg:#eef2f8; --card:#ffffff; --ink:#14213a; --sub:#5b6b85; --line:#d3dcee; --navy:#2f5496; --navy-ink:#ffffff; --label:#d9e1f2; --hdr:#bdd7ee; --accent:#1d6fd1; --danger:#c0392b; --ok:#177245; --input-bg:#fbfcfe; --total-bg:#eaf1fc;}
@@ -208,81 +203,13 @@ body.kb-open .tabs,body.kb-open #tool-report .date-remind{position:relative;top:
 </nav>
 
 <div class="tool active" id="tool-report">
-<div class="form-wrap">
-  <div class="date-remind" id="date-remind" role="note" aria-label="填日期提醒">
-    <div>⚠️ 到达日期填到达那天，别填今天</div>
-    <div>⚠️ 年份看清：2027年1月选2027-01</div>
-  </div>
-  <iframe class="form-frame" id="dispatch-form" title="出发汇报表（调度表格）"
-    src="https://docs.google.com/forms/d/e/1FAIpQLSeKjTwHa6fzkGPYV-Lp3XkPBpXlYAbqJpaBSBsionRdzbZlnA/viewform?embedded=true" loading="eager"
-    referrerpolicy="no-referrer-when-downgrade"></iframe>
+<div class="date-remind" role="note" aria-label="填日期提醒">
+  <div>⚠️ 到达日期填到达那天，别填今天</div>
+  <div>⚠️ 年份看清：2027年1月选2027-01</div>
 </div>
+<a class="open-form" id="open-form" href="https://docs.google.com/forms/d/e/1FAIpQLSeKjTwHa6fzkGPYV-Lp3XkPBpXlYAbqJpaBSBsionRdzbZlnA/viewform">打开出发汇报表格</a>
+<p class="open-hint">填完点表格最下面的提交，再返回这里。</p>
 </div>
-
-<script>
-/* ===== 出发汇报：点进表格时提醒条闪几下（跨域 iframe 看不到点了哪一栏，
-   只能在点进表格这一刻提醒；30 秒内不重复闪，不挡填写） ===== */
-(function () {
-  var frame = document.getElementById('dispatch-form');
-  var strip = document.getElementById('date-remind');
-  if (!frame || !strip) return;
-  var last = 0, timer = null;
-  function pulse() {
-    var now = Date.now();
-    if (now - last < 30000) return;
-    last = now;
-    strip.classList.remove('pulse');
-    void strip.offsetWidth; /* 重启动画 */
-    strip.classList.add('pulse');
-    clearTimeout(timer);
-    timer = setTimeout(function () { strip.classList.remove('pulse'); }, 2700);
-  }
-  window.addEventListener('blur', function () {
-    setTimeout(function () {
-      if (document.activeElement === frame) pulse();
-    }, 0);
-  });
-  strip.addEventListener('pointerdown', function () {
-    strip.classList.remove('pulse');
-    clearTimeout(timer);
-  });
-})();
-
-/* ===== 出发汇报：键盘弹起时让出地方；交完表回到顶部 =====
-   表格整张铺开、由外面的页面滚动，推到键盘上方这件事交给手机自己做，
-   脚本不推、不钉、不改高度，免得和手机打架。 */
-(function () {
-  var frame = document.getElementById('dispatch-form');
-  var report = document.getElementById('tool-report');
-  var vv = window.visualViewport;
-  if (!frame || !report) return;
-
-  /* 第一次是打开表格，之后再加载就是交了表或点了“再填一份”：
-     新页面内容在最上面，把外面的页面也带回顶部，不然看到一片空白。 */
-  var loads = 0;
-  frame.addEventListener('load', function () {
-    loads++;
-    if (loads > 1 && report.classList.contains('active')) window.scrollTo(0, 0);
-  });
-
-  if (!vv) return;
-  var fullH = 0;
-  function check() {
-    var h = vv.height * vv.scale; /* 乘回缩放，手指放大页面不算键盘弹起 */
-    if (h > fullH) fullH = h;
-    document.body.classList.toggle('kb-open',
-      report.classList.contains('active') && h < fullH - 150);
-  }
-  check();
-  vv.addEventListener('resize', check);
-  window.addEventListener('orientationchange', function () {
-    fullH = 0;
-    setTimeout(check, 300);
-  });
-  /* 键盘开着时切到第二页，恢复按钮原样 */
-  document.querySelector('.tabs').addEventListener('click', function () { setTimeout(check, 0); });
-})();
-</script>
 
 <div class="tool" id="tool-ivdr">
 <div class="wrap">
