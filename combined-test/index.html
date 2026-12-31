@@ -249,94 +249,32 @@ body{margin:0}
    填日期/时间就看不见自己输入了什么。办法：盯着 visualViewport
    （键盘上方真正能看见的那块高度），键盘一弹就把表格区缩到键盘
    上方，表格内部自己滚动把正在填的那栏露出来；键盘收起恢复原样。
-   只动第一页的表格区高度，第二页完全不受影响。
-   第二轮（2026-12-31 实测）：点小时能上去、再点分钟又被盖住——
-   键盘已开着时没有新的缩小动作，且 iOS 会把页面往上顶。下面
-   跟随可见区域位置对齐、持续校准，必要时轻推一下逼表格重滚。
-   第三轮（同日实测）：第一下直接点分钟不上拉，点小时才上拉——
-   表格内部对分钟那栏没有自己滚出来，单次轻推又太早（键盘动画
-   还没结束就推完了）。改成键盘弹起后延迟连推几次，并把表格区
-   多缩一截，让正在填的那栏离键盘上沿更远。 */
+   只动第一页的表格区高度，第二页完全不受影响。 */
 (function () {
   var wrap = document.querySelector('#tool-report .form-wrap');
-  var tool = document.getElementById('tool-report');
-  var frame = document.getElementById('dispatch-form');
   var tabs = document.querySelector('.tabs');
   var vv = window.visualViewport;
-  if (!wrap || !tool || !tabs || !vv) return;
-  var shrunk = false, lastKey = '', lastOffset = 0, nudgeTimer = null, baseH = 0;
-  var seqTimers = [];
-  function kbOpen() {
+  if (!wrap || !tabs || !vv) return;
+  var shrunk = false;
+  function fit() {
     /* 键盘弹起时 vv.height 明显小于窗口高度；留 80px 余量，
        免得浏览器工具栏伸缩时误判成键盘 */
-    return vv.height < window.innerHeight - 80;
-  }
-  function apply() {
-    /* 表格区底边停在键盘上方，再多留 96px（第三轮加大），让
-       正在填的那一栏离键盘上沿有一段距离，表格内部滚动时
-       那栏必须停在键盘上方看得见的地方；iOS 点下一栏（比如
-       从小时点到分钟）时会把整个页面往上顶（vv.offsetTop
-       变大），表格区跟着下移同样的距离对齐可见区域，不再
-       硬把页面拉回顶部跟它打架 */
-    baseH = Math.max(200, Math.round(vv.height - tabs.offsetHeight - 96));
-    wrap.style.height = baseH + 'px';
-    wrap.style.transform = vv.offsetTop > 0 ? 'translateY(' + Math.round(vv.offsetTop) + 'px)' : '';
-    shrunk = true;
-  }
-  function restore() {
-    seqTimers.forEach(clearTimeout);
-    seqTimers = [];
-    wrap.style.height = '';
-    wrap.style.transform = '';
-    shrunk = false;
-    lastKey = '';
-  }
-  function nudge() {
-    /* 把表格区高度短暂动几 px 再恢复，逼表格内部重新把正在填
-       的那一栏滚到看得见的地方 */
-    if (!shrunk || nudgeTimer) return;
-    wrap.style.height = Math.max(200, baseH - 10) + 'px';
-    nudgeTimer = setTimeout(function () {
-      nudgeTimer = null;
-      if (shrunk) wrap.style.height = baseH + 'px';
-    }, 140);
-  }
-  function nudgeSeq() {
-    /* 第三轮：第一下直接点分钟时，表格内部不滚、单次轻推又赶在
-       键盘动画结束前就推完了。键盘弹起后在几个时间点连推几次，
-       总有一次落在动画结束、表格布局稳定之后 */
-    seqTimers.forEach(clearTimeout);
-    seqTimers = [150, 350, 700, 1200].map(function (ms) {
-      return setTimeout(function () { if (shrunk && kbOpen()) { apply(); nudge(); } }, ms);
-    });
-  }
-  function fit() {
-    if (!tool.classList.contains('active')) { if (shrunk) restore(); return; }
-    if (kbOpen()) {
-      var key = Math.round(vv.height) + '/' + Math.round(vv.offsetTop);
-      var offsetJump = Math.abs(vv.offsetTop - lastOffset) > 40;
-      var wasShrunk = shrunk;
-      if (key !== lastKey) { lastKey = key; apply(); }
-      if (!wasShrunk && shrunk) nudgeSeq(); /* 键盘刚弹起：延迟连推 */
-      if (offsetJump && shrunk) nudge();
-      lastOffset = vv.offsetTop;
+    if (vv.height < window.innerHeight - 80) {
+      var h = Math.max(200, Math.round(vv.height - tabs.offsetHeight));
+      wrap.style.height = h + 'px';
+      shrunk = true;
+      /* 页面本身不需要滚动，拉回顶部，免得 iOS 把页面顶上去错位 */
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
     } else if (shrunk) {
-      restore();
-      lastOffset = 0;
+      wrap.style.height = '';
+      shrunk = false;
     }
   }
   vv.addEventListener('resize', fit);
   vv.addEventListener('scroll', fit);
-  /* 键盘开着时持续校准：点分钟这类动作父页面看不见（跨域），
-     只能靠定时核对可见区域有没有变，变了就重新对齐 */
-  setInterval(function () { if (shrunk || kbOpen()) fit(); }, 250);
-  window.addEventListener('blur', function () {
-    setTimeout(function () {
-      if (document.activeElement === frame && kbOpen()) { fit(); nudgeSeq(); }
-    }, 0);
-  });
   window.addEventListener('orientationchange', function () {
-    restore();
+    wrap.style.height = '';
+    shrunk = false;
     setTimeout(fit, 300);
   });
 })();
