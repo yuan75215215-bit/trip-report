@@ -40,13 +40,13 @@ body{margin:0}
 
 /* ===== 出发汇报（调度 Google 表格，直接嵌在这一页） ===== */
 #tool-report{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
-#tool-report .form-wrap{display:flex;flex-direction:column;height:calc(100vh - 72px - env(safe-area-inset-top,0px));height:calc(100dvh - 72px - env(safe-area-inset-top,0px))}
-#tool-report .form-frame{flex:1 1 auto;min-height:0;width:100%;border:0;display:block;background:#ffffff}
-/* 键盘弹起时把切换按钮+表格区钉在键盘上方真正能看见的那块区域里
-   （位置由脚本按 visualViewport 对齐）；键盘收起恢复原样 */
-body.kb-open .tabs{position:fixed;left:0;right:0}
-body.kb-open #tool-report .form-wrap{position:fixed;left:0;right:0;z-index:20;background:#ffffff}
-#tool-report .date-remind{flex:0 0 auto;background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:9px 12px;font-size:19px;font-weight:800;line-height:1.4;letter-spacing:.01em}
+/* 表格整张铺开（框比表格还高，表格自己就没有滚动条），滚动的是外面整个页面。
+   这样点小时/分钟时，手机自带的“把正在填的那一栏推到键盘上方”才推得动。
+   别再把框改回一屏高：那样表格在框里自己滚，键盘一挡手机推不动它。 */
+#tool-report .form-frame{width:100%;height:3000px;border:0;display:block;background:#ffffff}
+/* 键盘开着时，按钮和提醒条跟着页面滚走，不占键盘上方那点地方（只换定位，不改排版，页面不会跳） */
+body.kb-open .tabs,body.kb-open #tool-report .date-remind{position:relative;top:0}
+#tool-report .date-remind{position:sticky;top:calc(72px + env(safe-area-inset-top,0px));z-index:20;background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:9px 12px;font-size:19px;font-weight:800;line-height:1.4;letter-spacing:.01em}
 #tool-report .date-remind div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-color-scheme: dark){#tool-report .date-remind{background:#3d2f05;color:#ffd970;border-bottom-color:#b97f06}}
 #tool-report .date-remind.pulse{animation:date-remind-pulse .65s ease-in-out 4}
@@ -248,60 +248,39 @@ body.kb-open #tool-report .form-wrap{position:fixed;left:0;right:0;z-index:20;ba
   });
 })();
 
-/* ===== 出发汇报：键盘弹起时别盖住正在填的那一栏 =====
-   iOS Safari 弹键盘时不缩小页面，键盘直接盖在表格下半截上。
-   真机实测规律：时间栏在屏幕上半区时点它能露出来，在下半区
-   （刚滚到能看见时间栏）点它就被键盘盖住——表格内部不会自己
-   把正在填的那栏滚出来，而且 iOS 会把整个页面往上顶/放大，
-   旧版只缩高度、还强行把页面拉回顶部，两边打架。
-   这版：键盘一弹，就把切换按钮+提醒条+表格区整块钉进键盘上方
-   真正能看见的那块区域（按 visualViewport 的位置和高度对齐，
-   页面被顶上去多少就跟着对齐多少），表格区底边严格停在键盘
-   上沿上方，正在填的那栏只能在看得见的区域里。只对齐一次、
-   键盘开着期间保持稳定，不反复推高度（第三轮反复推把小时也
-   弄盖住了）。键盘收起恢复原样。只动第一页，第二页不受影响。 */
+/* ===== 出发汇报：键盘弹起时让出地方；交完表回到顶部 =====
+   表格整张铺开、由外面的页面滚动，推到键盘上方这件事交给手机自己做，
+   脚本不推、不钉、不改高度，免得和手机打架。 */
 (function () {
-  var wrap = document.querySelector('#tool-report .form-wrap');
+  var frame = document.getElementById('dispatch-form');
   var report = document.getElementById('tool-report');
-  var tabs = document.querySelector('.tabs');
   var vv = window.visualViewport;
-  if (!wrap || !report || !tabs || !vv) return;
-  var pinned = false;
-  var fullH = vv.height; /* 没键盘时的可见高度，取见过的最大值 */
-  function unpin() {
-    if (!pinned) return;
-    pinned = false;
-    document.body.classList.remove('kb-open');
-    tabs.style.top = '';
-    wrap.style.top = '';
-    wrap.style.height = '';
-  }
-  function fit() {
-    if (!report.classList.contains('active')) { unpin(); return; }
-    if (vv.height > fullH) fullH = vv.height;
-    /* 键盘弹起时可见高度明显变小；留 80px 余量免得工具栏伸缩误判。
-       跟记住的满高比，不跟 innerHeight 比（有的浏览器弹键盘时
-       innerHeight 也跟着缩小，那样就判断不出来了）。 */
-    if (vv.height < fullH - 80) {
-      pinned = true;
-      document.body.classList.add('kb-open');
-      /* 钉进可见区域：顶边对齐可见区顶边，底边停在键盘上沿
-         上方 16px。不管 iOS 把页面顶上去多少（offsetTop），
-         表格区都完整落在键盘上方看得见的地方。 */
-      tabs.style.top = Math.round(vv.offsetTop) + 'px';
-      wrap.style.top = Math.round(vv.offsetTop + tabs.offsetHeight) + 'px';
-      wrap.style.height = Math.max(200, Math.round(vv.height - tabs.offsetHeight - 16)) + 'px';
-    } else {
-      unpin();
-    }
-  }
-  vv.addEventListener('resize', fit);
-  vv.addEventListener('scroll', fit);
-  window.addEventListener('orientationchange', function () {
-    unpin();
-    fullH = 0;
-    setTimeout(fit, 300);
+  if (!frame || !report) return;
+
+  /* 第一次是打开表格，之后再加载就是交了表或点了“再填一份”：
+     新页面内容在最上面，把外面的页面也带回顶部，不然看到一片空白。 */
+  var loads = 0;
+  frame.addEventListener('load', function () {
+    loads++;
+    if (loads > 1 && report.classList.contains('active')) window.scrollTo(0, 0);
   });
+
+  if (!vv) return;
+  var fullH = 0;
+  function check() {
+    var h = vv.height * vv.scale; /* 乘回缩放，手指放大页面不算键盘弹起 */
+    if (h > fullH) fullH = h;
+    document.body.classList.toggle('kb-open',
+      report.classList.contains('active') && h < fullH - 150);
+  }
+  check();
+  vv.addEventListener('resize', check);
+  window.addEventListener('orientationchange', function () {
+    fullH = 0;
+    setTimeout(check, 300);
+  });
+  /* 键盘开着时切到第二页，恢复按钮原样 */
+  document.querySelector('.tabs').addEventListener('click', function () { setTimeout(check, 0); });
 })();
 </script>
 
