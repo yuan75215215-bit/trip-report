@@ -260,7 +260,11 @@ body{margin:0}
     /* 键盘弹起时 vv.height 明显小于窗口高度；留 80px 余量，
        免得浏览器工具栏伸缩时误判成键盘 */
     if (vv.height < window.innerHeight - 80) {
-      var h = Math.max(200, Math.round(vv.height - tabs.offsetHeight));
+      /* 底边再往上留 64px：第一轮只缩到键盘上沿，点小时能露出来、
+         直接点分钟还是贴着键盘被盖住；多留一截，正在填的那一栏
+         必须停在离键盘更远的地方。只缩一次、键盘开着期间保持不动，
+         不反复推高度（第三轮反复推把小时也弄盖住了，已回滚）。 */
+      var h = Math.max(200, Math.round(vv.height - tabs.offsetHeight - 64));
       wrap.style.height = h + 'px';
       shrunk = true;
       /* 页面本身不需要滚动，拉回顶部，免得 iOS 把页面顶上去错位 */
