@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>定位相机（测试版）</title>
+<meta name="theme-color" content="#000000" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="定位相机" />
+<link rel="apple-touch-icon" href="../app-icon.png" />
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#000;color:#fff;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+body{display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+#status{flex:none;padding:10px 14px;font-size:17px;font-weight:700;text-align:center;color:#ffd84d}
+#status.ok{color:#7be08f}
+#view{flex:1;min-height:0;position:relative}
+#video,#live,#shown{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#shown{background:#000}
+#blink{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+#blink.on{opacity:.8;transition:none}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#000;text-align:center;font-size:18px;line-height:1.6}
+button{font:inherit;color:#fff;background:#2a2a2a;border:0;border-radius:14px;min-height:60px;padding:10px 14px;font-size:18px;font-weight:700;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#start button{background:#ffd84d;color:#111;font-size:22px;padding:14px 34px}
+.bar{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:12px 14px calc(12px + env(safe-area-inset-bottom,0px))}
+#shoot{width:80px;height:80px;border-radius:50%;background:#fff;border:6px solid #777;padding:0}
+#shoot:active{background:#ffd84d}
+button:disabled{opacity:.35}
+#thumb{justify-self:start;width:64px;height:64px;padding:0;min-height:0;overflow:hidden}
+#thumb img{width:100%;height:100%;object-fit:cover;display:block}
+#save{justify-self:end}
+#lookBar{grid-template-columns:1fr 1fr}
+#by{flex:none;text-align:center;font-size:11px;color:#8a8a8a;padding:0 0 4px}
+#by a{color:inherit}
+[hidden]{display:none!important}
+@media (orientation:landscape) and (max-height:520px){
+body{display:grid;grid-template:auto 1fr auto/1fr 150px;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+#status{grid-area:1/1/2/3;padding:4px}#view{grid-area:2/1/4/2}.bar,#lookBar{grid-area:2/2/3/3;grid-template-columns:1fr;justify-items:center;align-content:center;padding:4px}#save,#thumb{justify-self:center}#by{grid-area:3/2/4/3}
+}
+</style>
+</head>
+<body>
+<div id="status" role="status">还没开始</div>
+<div id="view">
+  <video id="video" playsinline muted autoplay></video>
+  <canvas id="live"></canvas>
+  <img id="shown" alt="刚拍的照片" hidden />
+  <div id="blink"></div>
+  <div id="start"><div id="startMsg">拍出来的照片下面会印上时间和地址。<br>第一次用，手机会问相机和位置，都点「允许」。</div><button type="button" id="go">打开相机</button></div>
+</div>
+<div class="bar" id="shootBar">
+  <button type="button" id="thumb" aria-label="看刚拍的" disabled></button>
+  <button type="button" id="shoot" aria-label="拍照" disabled></button>
+  <button type="button" id="save" disabled>保存</button>
+</div>
+<div class="bar" id="lookBar" hidden>
+  <button type="button" id="drop">删掉这张</button>
+  <button type="button" id="back">继续拍</button>
+</div>
+<div id="by">地址数据 © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>
+<script>
+(function () {
+"use strict";
+function $(id) { return document.getElementById(id); }
+var video = $('video'), live = $('live');
+var pos = null;      /* 最新定位 {lat, lon, acc, at} */
+var posErr = '';
+var place = null;    /* 最近查到的地址 {lat, lon, city, addr} */
+var asking = null, lastAsk = 0;
+var shots = [];      /* 还没保存的照片 {blob, url} */
+var stream = null, busy = 0;
+
+/* ===== 地址：OpenStreetMap 的免费服务 =====
+   使用规则 https://operations.osmfoundation.org/policies/nominatim/ ：
+   一秒最多一次、不能定时不停地查。所以只在打开时和拍照时查，走不到 40 米不重查。 */
+function meters(a, b) {
+  var k = Math.PI / 180, x = (b.lon - a.lon) * k * Math.cos((a.lat + b.lat) / 2 * k), y = (b.lat - a.lat) * k;
+  return Math.sqrt(x * x + y * y) * 6371000;
+}
+function near(p) { return place && p && meters(place, p) < 40 ? place : null; }
+function lookup(p) {
+  if (near(p)) return Promise.resolve(place);
+  if (asking) return asking.then(function () { return near(p) || lookup(p); });
+  var wait = Math.max(0, lastAsk + 1200 - Date.now());
+  asking = new Promise(function (ok) { setTimeout(ok, wait); }).then(function () {
+    lastAsk = Date.now();
+    var stop = new AbortController(), t = setTimeout(function () { stop.abort(); }, 6000);
+    return fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=en&lat=' +
+      p.lat.toFixed(6) + '&lon=' + p.lon.toFixed(6), { signal: stop.signal })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (j) { place = parse(j, p); })
+      .finally(function () { clearTimeout(t); });
+  });
+  var mine = asking;
+  function done() { if (asking === mine) asking = null; }
+  return mine.then(function () { done(); return near(p); }, function (e) { done(); throw e; });
+}
+function parse(j, p) {
+  var a = j.address || {};
+  var town = a.city || a.town || a.village || a.hamlet || a.municipality || a.county || '';
+  var st = (a['ISO3166-2-lvl4'] || '').split('-')[1] || a.state || '';
+  var street = [a.house_number, a.road].filter(Boolean).join(' ');
+  var flag = (a.country_code || '').toUpperCase().replace(/[A-Z]/g, function (c) { return String.fromCodePoint(127397 + c.charCodeAt(0)); });
+  return {
+    lat: p.lat, lon: p.lon,
+    city: [town, st, a.country].filter(Boolean).join(', ') + (flag ? ' ' + flag : ''),
+    addr: [street, town, [st, a.postcode].filter(Boolean).join(' '), a.country].filter(Boolean).join(', ')
+  };
+}
+
+/* ===== 印在照片下面的框：取景和成片用同一个画法 ===== */
+function stamp(ctx, W, H, when, p, where, note) {
+  var bw = W > H ? H * 0.79 : W * 0.94, u = bw / 1147, pad = 34 * u;
+  var font = '-apple-system, "Helvetica Neue", Arial, sans-serif';
+  function f(size, weight) { ctx.font = (weight || 500) + ' ' + size * u + 'px ' + font; }
+  function wrap(text) {
+    var out = [], cur = '';
+    text.split(' ').forEach(function (w) {
+      var t = cur ? cur + ' ' + w : w;
+      if (cur && ctx.measureText(t).width > bw - pad * 2) { out.push(cur); cur = w; } else cur = t;
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  var lines = [];
+  if (p) {
+    if (where) {
+      f(42); wrap(where.city).forEach(function (t) { lines.push([t, 42, 54]); });
+      f(34); wrap(where.addr).forEach(function (t) { lines.push([t, 34, 44]); });
+    } else lines.push([note || 'Address unavailable', 34, 44]);
+    lines.push(['Lat ' + p.lat.toFixed(6) + ', Long ' + p.lon.toFixed(6), 34, 44]);
+  } else lines.push(['Location unavailable', 42, 54]);
+  var bh = (150 + lines.reduce(function (s, l) { return s + l[2]; }, 0) + 22) * u;
+  var x = (W - bw) / 2, y = H - bh - Math.min(W, H) * 0.03, r = 26 * u;
+  ctx.fillStyle = 'rgba(0,0,0,.66)';
+  ctx.beginPath(); ctx.moveTo(x + r, y);
+  ctx.arcTo(x + bw, y, x + bw, y + bh, r); ctx.arcTo(x + bw, y + bh, x, y + bh, r);
+  ctx.arcTo(x, y + bh, x, y, r); ctx.arcTo(x, y, x + bw, y, r); ctx.fill();
+  ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle';
+  var h = when.getHours(), time = (h % 12 || 12) + ':' + ('0' + when.getMinutes()).slice(-2) + (h < 12 ? ' AM' : ' PM');
+  f(76, 700); ctx.fillText(time, x + pad, y + 80 * u);
+  var bx = x + pad + ctx.measureText(time).width + 40 * u;
+  ctx.fillStyle = '#ffd21f'; ctx.fillRect(bx, y + 26 * u, 6 * u, 108 * u); ctx.fillStyle = '#fff';
+  f(44); ctx.fillText(when.getDate() + ' ' + when.toLocaleDateString('en-US', { month: 'long' }) + ' ' + when.getFullYear(), bx + 28 * u, y + 54 * u);
+  ctx.fillText(when.toLocaleDateString('en-US', { weekday: 'long' }), bx + 28 * u, y + 108 * u);
+  var ty = y + 150 * u;
+  lines.forEach(function (l) { f(l[1]); ctx.fillText(l[0], x + pad, ty + l[2] * u / 2); ty += l[2] * u; });
+}
+
+/* ===== 取景 ===== */
+function fresh() { return pos && Date.now() - pos.at < 60000 ? pos : null; }
+function tick() {
+  if (!stream) return;
+  var p = fresh(), s = $('status');
+  s.className = p && p.acc <= 50 ? 'ok' : '';
+  s.textContent = posErr || (!p ? '正在定位，等一下再拍…' : p.acc <= 50 ? '定位好了，误差约 ' + Math.round(p.acc) + ' 米' : '定位还不太准，误差约 ' + Math.round(p.acc) + ' 米');
+  if (busy) s.textContent = '正在印地址…';
+  if (!video.videoWidth) return;
+  var k = Math.min(1, 1200 / Math.max(video.videoWidth, video.videoHeight));
+  live.width = Math.round(video.videoWidth * k); live.height = Math.round(video.videoHeight * k);
+  stamp(live.getContext('2d'), live.width, live.height, new Date(), p, near(p), 'Address: checked when you shoot');
+}
+setInterval(tick, 500);
+
+function openCamera() {
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } })
+    .then(function (s) {
+      stream = s; video.srcObject = s;
+      return video.play().catch(function () {});
+    }).then(function () { $('start').hidden = true; $('shoot').disabled = false; });
+}
+function begin() {
+  $('go').disabled = true;
+  if (navigator.geolocation) {
+    navigator.geolocation.watchPosition(function (g) {
+      var first = !pos;
+      posErr = '';
+      pos = { lat: g.coords.latitude, lon: g.coords.longitude, acc: g.coords.accuracy, at: Date.now() };
+      if (first) lookup(pos).catch(function () {});
+    }, function (e) {
+      posErr = e.code === 1 ? '没有允许位置，照片上印不了地址' : '';
+    }, { enableHighAccuracy: true, maximumAge: 5000, timeout: 30000 });
+  } else posErr = '这里用不了定位';
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { fail(); return; }
+  openCamera().catch(fail);
+}
+function fail(e) {
+  $('go').disabled = false;
+  $('startMsg').textContent = e && e.name === 'NotAllowedError'
+    ? '没有允许用相机。再点一次，手机问的时候选「允许」。'
+    : '这里打不开相机。请用 Safari 打开这个页面再试。';
+}
+$('go').addEventListener('click', begin);
+/* 切出去再回来，手机可能把相机停了，重新打开 */
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden || !stream) return;
+  var t = stream.getVideoTracks()[0];
+  if (!t || t.readyState === 'ended') openCamera().catch(function (e) { $('start').hidden = false; fail(e); });
+  else video.play().catch(function () {});
+});
+
+/* ===== 拍照：先把画面、时间、位置定住，再去查地址 ===== */
+$('shoot').addEventListener('click', function () {
+  if (!video.videoWidth) return;
+  var c = document.createElement('canvas'), when = new Date(), p = fresh();
+  c.width = video.videoWidth; c.height = video.videoHeight;
+  c.getContext('2d').drawImage(video, 0, 0);
+  $('blink').classList.add('on'); setTimeout(function () { $('blink').classList.remove('on'); }, 60);
+  busy++; refresh();
+  (p ? lookup(p).catch(function () { return null; }) : Promise.resolve(null)).then(function (where) {
+    stamp(c.getContext('2d'), c.width, c.height, when, p, where);
+    c.toBlob(function (b) {
+      c.width = c.height = 0; busy--;
+      if (b) {
+        var n = function (v) { return ('0' + v).slice(-2); };
+        shots.push({ blob: b, url: URL.createObjectURL(b), name: 'GPS-' + when.getFullYear() + n(when.getMonth() + 1) + n(when.getDate()) + '-' + n(when.getHours()) + n(when.getMinutes()) + n(when.getSeconds()) + '.jpg' });
+      }
+      refresh();
+    }, 'image/jpeg', 0.92);
+  });
+});
+function refresh() {
+  var last = shots[shots.length - 1];
+  $('thumb').innerHTML = last ? '<img alt="" src="' + last.url + '">' : '';
+  $('thumb').disabled = !last;
+  $('save').disabled = !last || busy > 0;
+  $('save').textContent = last ? '保存 ' + shots.length + ' 张' : '保存';
+}
+function look(on) {
+  if (on && !shots.length) on = false;
+  if (on) $('shown').src = shots[shots.length - 1].url;
+  $('shown').hidden = !on; $('lookBar').hidden = !on; $('shootBar').hidden = on;
+}
+$('thumb').addEventListener('click', function () { look(true); });
+$('back').addEventListener('click', function () { look(false); });
+$('drop').addEventListener('click', function () { URL.revokeObjectURL(shots.pop().url); refresh(); look(true); });
+
+/* ===== 保存：iPhone 弹出面板选「存储图像」；其他手机直接下载 ===== */
+$('save').addEventListener('click', function () {
+  var list = shots.slice(), files = list.map(function (s) { return new File([s.blob], s.name, { type: 'image/jpeg' }); });
+  function clear() { shots = shots.filter(function (s) { return list.indexOf(s) < 0; }); list.forEach(function (s) { URL.revokeObjectURL(s.url); }); refresh(); }
+  if (navigator.canShare && navigator.canShare({ files: files })) {
+    navigator.share({ files: files }).then(clear, function () {}); /* 取消了就留着，可以再点 */
+    return;
+  }
+  list.forEach(function (s) { var a = document.createElement('a'); a.href = s.url; a.download = s.name; document.body.appendChild(a); a.click(); a.remove(); });
+  setTimeout(clear, 3000);
+});
+window.addEventListener('beforeunload', function (e) { if (shots.length || busy) { e.preventDefault(); e.returnValue = ''; } });
+})();
+</script>
+</body>
+</html>
