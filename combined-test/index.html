@@ -44,8 +44,8 @@ body{margin:0}
    这样外面的脚本才拉得动它。别再把框改回一屏高。 */
 #tool-report .form-frame{width:100%;height:3000px;border:0;display:block;background:#ffffff}
 /* 透明的感应层，只在苹果手机上、只盖屏幕下面那一截（键盘会挡住的地方） */
-#tap-sense{position:fixed;left:0;right:0;bottom:0;height:62vh;z-index:10;display:none;background:transparent;-webkit-tap-highlight-color:transparent}
-#tap-sense.on{display:block}
+#tap-sense{position:fixed;left:0;right:0;bottom:0;height:62vh;z-index:10;pointer-events:none;background:transparent;-webkit-tap-highlight-color:transparent}
+#tap-sense.on{pointer-events:auto}
 /* 键盘开着时切换按钮先让开，提醒条留在最上面 */
 body.kb-open .tabs{position:relative}
 body.kb-open #tool-report .date-remind{top:0}
@@ -285,9 +285,11 @@ body.kb-open #tool-report .date-remind{top:0}
     var t = e.touches[0];
     tap = { y: t.clientY + window.pageYOffset, at: Date.now() }; /* 整页里的位置 */
     sense.classList.remove('on');
+    document.elementFromPoint(t.clientX, t.clientY); /* 让“让开”立刻生效 */
     clearTimeout(back);
     back = setTimeout(arm, 1500);
-  }, { passive: true });
+  }, { passive: false }); /* 必须是 false：手机会等这里让开了，才去判断点到了谁；
+                              true 的话两边抢跑，第一下点击会被感应层吃掉 */
 
   function lift() {
     if (!kb || !tap) return;
