@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <title>出发汇报 · 个人行程记录</title>
 <meta name="description" content="出发汇报 · 个人行程记录：第一页是调度出发汇报表格，第二页是个人行程记录表，点上面按钮切换" />
 <meta property="og:title" content="出发汇报 · 个人行程记录" />
@@ -41,7 +41,7 @@ body{margin:0}
 /* ===== 出发汇报（调度 Google 表格，直接嵌在这一页） ===== */
 #tool-report{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
 #tool-report .form-wrap{display:flex;flex-direction:column;height:calc(100vh - 72px - env(safe-area-inset-top,0px));height:calc(100dvh - 72px - env(safe-area-inset-top,0px))}
-#tool-report .form-frame{flex:1 1 auto;width:100%;border:0;display:block;background:#ffffff}
+#tool-report .form-frame{flex:1 1 auto;min-height:0;width:100%;border:0;display:block;background:#ffffff}
 #tool-report .date-remind{flex:0 0 auto;background:#fff3cd;color:#6d4700;border-bottom:3px solid #e6a817;padding:9px 12px;font-size:19px;font-weight:800;line-height:1.4;letter-spacing:.01em}
 #tool-report .date-remind div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (prefers-color-scheme: dark){#tool-report .date-remind{background:#3d2f05;color:#ffd970;border-bottom-color:#b97f06}}
@@ -241,6 +241,41 @@ body{margin:0}
   strip.addEventListener('pointerdown', function () {
     strip.classList.remove('pulse');
     clearTimeout(timer);
+  });
+})();
+
+/* ===== 出发汇报：键盘弹起时别盖住正在填的那一栏 =====
+   iOS Safari 弹键盘时不缩小页面高度，键盘直接盖在表格下半截上，
+   填日期/时间就看不见自己输入了什么。办法：盯着 visualViewport
+   （键盘上方真正能看见的那块高度），键盘一弹就把表格区缩到键盘
+   上方，表格内部自己滚动把正在填的那栏露出来；键盘收起恢复原样。
+   只动第一页的表格区高度，第二页完全不受影响。 */
+(function () {
+  var wrap = document.querySelector('#tool-report .form-wrap');
+  var tabs = document.querySelector('.tabs');
+  var vv = window.visualViewport;
+  if (!wrap || !tabs || !vv) return;
+  var shrunk = false;
+  function fit() {
+    /* 键盘弹起时 vv.height 明显小于窗口高度；留 80px 余量，
+       免得浏览器工具栏伸缩时误判成键盘 */
+    if (vv.height < window.innerHeight - 80) {
+      var h = Math.max(200, Math.round(vv.height - tabs.offsetHeight));
+      wrap.style.height = h + 'px';
+      shrunk = true;
+      /* 页面本身不需要滚动，拉回顶部，免得 iOS 把页面顶上去错位 */
+      if (window.scrollY !== 0) window.scrollTo(0, 0);
+    } else if (shrunk) {
+      wrap.style.height = '';
+      shrunk = false;
+    }
+  }
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+  window.addEventListener('orientationchange', function () {
+    wrap.style.height = '';
+    shrunk = false;
+    setTimeout(fit, 300);
   });
 })();
 </script>
