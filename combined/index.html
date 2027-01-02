@@ -120,10 +120,12 @@ body.kb-open #tool-report{padding-bottom:60vh} /* 最后一题也有地方往上
 #tool-ivdr .export-image-title{font-size:15px;font-weight:700;margin-bottom:8px}
 #tool-ivdr #exportImage{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px; background:#fff;-webkit-touch-callout:default;}
 #tool-ivdr .sticky-bar{position:fixed;left:0;right:0;bottom:0;z-index:20; background:color-mix(in srgb,var(--card) 94%,transparent); backdrop-filter:blur(8px);border-top:1px solid var(--line); padding:8px 14px calc(8px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));}
-#tool-ivdr .sticky-inner{max-width:760px;margin:0 auto;display:grid; grid-template-columns:1fr 1fr 1fr;gap:10px;}
+#tool-ivdr .sticky-inner{max-width:760px;margin:0 auto;display:grid; grid-template-columns:auto 1fr 1fr auto;gap:10px;}
 #tool-ivdr .sticky-inner button{min-height:52px;min-width:0;padding:8px 4px;border-radius:11px; font-size:16px;font-weight:700;cursor:pointer;font-family:inherit; white-space:nowrap;}
 #tool-ivdr .sticky-inner button.sticky-new{background:var(--card);color:var(--accent);border:2px solid var(--accent);}
 #tool-ivdr .sticky-inner button.sticky-new:active{background:var(--accent);color:#fff}
+#tool-ivdr .sticky-inner button.sticky-save{background:#14632e;color:#fff;border:2px solid #14632e;}
+#tool-ivdr .sticky-inner button.sticky-save:active{filter:brightness(1.2)}
 #tool-ivdr .sticky-inner button.sticky-export{background:var(--navy);color:#fff;border:2px solid var(--navy);}
 #tool-ivdr .sticky-inner button.sticky-export:active{filter:brightness(1.2)}
 #tool-ivdr .sticky-inner button.sticky-clear{background:var(--card);color:var(--danger);border:2px solid var(--danger);}
@@ -150,6 +152,8 @@ body.kb-open #tool-report{padding-bottom:60vh} /* 最后一题也有地方往上
 #tool-ivdr .modal .confirm{border:none;background:var(--danger);color:#fff}
 #tool-ivdr .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(16px); background:#14213a;color:#fff;padding:11px 20px;border-radius:999px;font-size:15px; opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;text-align:center;}
 #tool-ivdr .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#tool-ivdr .toast.big{width:max-content;max-width:94vw;border-radius:16px;padding:14px 18px;font-size:min(18px,4.7vw);font-weight:700;line-height:1.4;background:#14632e;border:2px solid #fff;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+#tool-ivdr .toast.big.warn{background:#b3261e}
 #tool-ivdr .ocr-box{margin-bottom:14px}
 #tool-ivdr .ocr-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #tool-ivdr .ocr-btn{display:flex;align-items:center;justify-content:center;text-align:center;min-height:64px; padding:10px 4px;border-radius:12px;font-size:19px;font-weight:700;cursor:pointer; border:2px solid var(--navy);background:var(--navy);color:#fff;}
@@ -191,8 +195,8 @@ body.kb-open #tool-report{padding-bottom:60vh} /* 最后一题也有地方往上
 #tool-ivdr .tip button{min-height:46px;width:100%;border-radius:10px;border:1.5px solid #b08a1e;background:transparent; color:#5c4300;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer}
 #tool-ivdr .bk-last{font-size:16px;font-weight:700;margin:0 0 10px}
 @media (max-width:420px){
-#tool-ivdr .sticky-inner{gap:8px}
-#tool-ivdr .sticky-inner button{padding:8px 2px;font-size:15px}
+#tool-ivdr .sticky-inner{gap:6px}
+#tool-ivdr .sticky-inner button{padding:8px 5px;font-size:15px}
 #tool-ivdr .pager-top{gap:8px}
 #tool-ivdr .pager-top button{padding:8px 10px;font-size:15px}
 #tool-ivdr .pager-info b{font-size:17px}
@@ -410,6 +414,7 @@ body.kb-open #tool-report{padding-bottom:60vh} /* 最后一题也有地方往上
 <div class="sticky-bar">
   <div class="sticky-inner">
     <button id="stickyNew" class="sticky-new" type="button">开启新的一页</button>
+    <button id="stickySave" class="sticky-save" type="button">保存</button>
     <button id="stickyExport" class="sticky-export" type="button">导出</button>
     <button id="stickyClear" class="sticky-clear" type="button">清空重填</button>
   </div>
@@ -566,6 +571,16 @@ function saveState(){
   }, 150);
 }
 
+/* 「保存」按钮：平时已经自动存了，这里马上再存一次、读回来对一遍，真的在手机里才说已保存 */
+function saveNow(){
+  clearTimeout(saveTimer);
+  var ok = false, text = JSON.stringify({v:2, current:currentPage, pages:pages});
+  try{ localStorage.setItem(LS_KEY, text); ok = localStorage.getItem(LS_KEY) === text; }catch(e){}
+  if(!ok) toast("⚠️ 没存进去。先别关，把这一页截图留底", 6000, "warn");
+  else if(isPageEmpty(state)) toast("这一页还是空的，填了再保存", 3500, "ok");
+  else toast("✓ 已保存，可以关掉了，下次接着填", 3500, "ok");
+}
+
 /* ================= 工具 ================= */
 function $(id){ return document.getElementById(id); }
 function num(v){ var n = parseFloat(String(v).replace(/[^0-9.\-]/g,"")); return isNaN(n) ? null : n; }
@@ -622,10 +637,10 @@ function distance(){
   return Math.round(b - a);
 }
 var toastTimer = null;
-function toast(msg){
-  var t = $("toast"); t.textContent = msg; t.classList.add("show");
+function toast(msg, ms, kind){
+  var t = $("toast"); t.textContent = msg; t.classList.toggle("big", !!kind); t.classList.toggle("warn", kind === "warn"); t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, 2600);
+  toastTimer = setTimeout(function(){ t.classList.remove("show"); }, ms || 2600);
 }
 
 /* ================= 表格版式模型（与原 IVDR 表一致） =================
@@ -1217,6 +1232,7 @@ function requestDeletePage(){
 $("clearAll").addEventListener("click", requestClearAll);
 $("stickyNew").addEventListener("click", requestNewPage);
 $("stickyClear").addEventListener("click", requestClearAll);
+$("stickySave").addEventListener("click", saveNow);
 $("prevPage").addEventListener("click", function(){ switchPage(currentPage - 1); });
 $("nextPage").addEventListener("click", function(){ switchPage(currentPage + 1); });
 $("deletePage").addEventListener("click", requestDeletePage);
